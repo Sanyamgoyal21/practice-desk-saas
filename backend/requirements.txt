@@ -1,0 +1,27 @@
+# API
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+python-multipart==0.0.36
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+# persistence
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+# auth
+PyJWT==2.15.1
+argon2-cffi==25.1.0
+# document processing
+pymupdf==2.3
+pdfplumber==0.11.11
+pillow==13.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+rapidocr==3.10.1
+onnxruntime==1.32.0
+# retrieval
+fastembed==0.10.0
+# optional LLM answer writer (LLM_PROVIDER=sarvam uses httpx; LLM_PROVIDER=anthropic uses the SDK)
+anthropic==2.22.0
+httpx==0.29.0
