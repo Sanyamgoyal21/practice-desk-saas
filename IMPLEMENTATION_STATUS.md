@@ -19,9 +19,9 @@ _Last updated: 2026-12-18_
 | Optional LLM answer wording: **Sarvam AI** (`sarvam-105b`) or Claude; citation-validated, falls back to extractive | Implemented. Offline tests with mocked HTTP (`tests/test_llm.py`). Live check on 2026-12-18 against `sarvam-105b`: cited answers in 1–8 s, citations valid, the no-answer case stays extractive, and a repeat question was served from cache in 0.1 s. | `retrieval/llm.py` |
 | Hosted Postgres (Supabase) | Done: pooler URLs accepted as-is; migrations applied to the Supabase project (Postgres 17, 23 tables) | `DATABASE_URL` / `DIRECT_URL` |
 | Frontend: all 16 pages wired to the real API | Done | `tsc` clean, `vite build` ok, vitest 2/2. The production build was served by the API and checked over HTTP (SPA routes, deep links, login, refresh, chat, page images). |
-| Docker: multi-stage Dockerfile, compose (postgres + api + worker), single-container mode | Files written. Entrypoint steps verified locally. **The image was not built locally: no Docker on the dev machine.** | `Dockerfile`, `docker-compose.yml` |
+| Docker: multi-stage Dockerfile, compose (postgres + api + worker), single-container mode | Image built and running on the AWS host (Docker Compose: api, worker, Caddy). | `Dockerfile`, `docker-compose.yml` |
 | HLD / LLD / EVALUATION / README | Done | folders at repo root |
-| Public GitHub repo and live demo | **Pending:** needs the owner's GitHub account and hosting credentials | — |
+| Public GitHub repo and live demo | Done: https://github.com/Sanyamgoyal21/practice-desk-saas · live at https://63-32-255-114.sslip.io (EC2 c7i-flex.large, eu-west-1, Supabase Postgres, Sarvam LLM). Checked over HTTPS: login, documents, page images, originals, chat in a real browser | `deploy/aws/` |
 
 ## The 16 pages
 

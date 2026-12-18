@@ -8,6 +8,7 @@ Practice Desk is a multi-tenant SaaS for accounting firms.
 
 | | |
 |---|---|
+| **Live demo** | **https://63-32-255-114.sslip.io** (AWS EC2, eu-west-1; demo sign-in is shared with reviewers separately) |
 | Design | [HLD/architecture.md](HLD/architecture.md) · [LLD/design.md](LLD/design.md) · [LLD/upload_to_search_sequence.mmd](LLD/upload_to_search_sequence.mmd) |
 | Evaluation | [EVALUATION/evaluation_report.md](EVALUATION/evaluation_report.md) (real, observed results) |
 | Status | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) |
@@ -28,6 +29,8 @@ docker compose up --build     # → http://localhost:8000
 The OCR, embedding and reranker models are baked into the image at build time.
 
 **Hosted Postgres (e.g. Supabase).** Put the transaction-pooler URL (:6543) in `DATABASE_URL` and the session-pooler URL (:5432) in `DIRECT_URL` (used for migrations), then run `docker compose up --build --no-deps api worker`. Supabase's `postgresql://…?pgbouncer=true` strings are accepted as-is.
+
+**AWS (live demo):** one EC2 host with Docker Compose (api + worker + Caddy HTTPS), an Elastic IP (stable URL) and a separate, resizable EBS data volume. See [deploy/aws/](deploy/aws/) and [deploy/aws/grow-data-disk.md](deploy/aws/grow-data-disk.md).
 
 **Single-container mode** (free-tier hosting): run the same image with these variables:
 - `RUN_WORKER_IN_API=true`
