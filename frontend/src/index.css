@@ -11,11 +11,41 @@
   --color-warn-soft: #fff3dd;
   --color-bad: #a33a2b;
   --color-bad-soft: #fbe9e6;
+  --color-surface: #ffffff;
+  --color-on-brand: #ffffff;
+  --color-info: #0369a1;
+  --color-info-soft: #e0f2fe;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* The accent soft tint follows whichever accent colour is chosen in Appearance. */
+:root { --color-brand-soft: color-mix(in srgb, var(--color-brand) 11%, var(--color-surface)); }
+
+/* Dark appearance (iOS-style near-black surfaces). The public landing page keeps its paper look. */
+html.dark:not(:has(.landing)) {
+  --color-ink: #f2f2f7;
+  --color-muted: #a1a1aa;
+  --color-line: #2c2c30;
+  --color-paper: #0b0b0d;
+  --color-surface: #1c1c1e;
+  --color-warn: #ffb340;
+  --color-warn-soft: #3a2a10;
+  --color-bad: #ff6961;
+  --color-bad-soft: #3b1714;
+  --color-info: #64d2ff;
+  --color-info-soft: #0c2a3a;
+  --color-brand-soft: color-mix(in srgb, var(--color-brand) 18%, #1c1c1e);
+  /* Mirror the stone scale so hover tints and neutral badges stay readable. */
+  --color-stone-50: #232326; --color-stone-100: #2a2a2e; --color-stone-200: #36363b; --color-stone-300: #48484e;
+  --color-stone-400: #6e6e75; --color-stone-500: #8e8e93; --color-stone-600: #aeaeb2; --color-stone-700: #c7c7cc;
+  --color-stone-800: #e5e5ea; --color-stone-900: #f2f2f7;
+  --color-sky-50: #0c2a3a; --color-sky-800: #8fd8ff;
+  --color-amber-50: #33270f; --color-amber-300: #8a6a1f;
+}
+html.dark:not(:has(.landing)) img.page-img { filter: none; }
+
 html, body, #root { height: 100%; }
-body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { background: var(--color-paper); transition: background-color .25s ease; color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .prose-answer p { margin: 0.4rem 0; }
 .prose-answer ul { margin: 0.3rem 0 0.3rem 1.1rem; list-style: disc; }
@@ -124,3 +154,32 @@ body { background: var(--color-paper); color: var(--color-ink); font-family: var
 @media (prefers-reduced-motion: reduce) {
   .landing-copy, .landing-chip, .landing-answer, .landing-line, .landing-btn { transition: none; }
 }
+
+/* ------------------------------------------------------------------ app shell */
+.ios-switch { position: relative; width: 51px; height: 31px; border-radius: 999px; background: var(--color-stone-300); transition: background .2s ease; flex-shrink: 0; }
+.ios-switch[aria-checked="true"] { background: #34c759; }
+.ios-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition: transform .22s cubic-bezier(.3,.7,.3,1); }
+.ios-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ios-group { border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
+.ios-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; min-height: 48px; }
+.ios-row + .ios-row { border-top: 1px solid var(--color-line); }
+.ios-label { margin: 0 0 6px 16px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); }
+.ios-foot { margin: 6px 16px 26px; font-size: 12px; color: var(--color-muted); }
+.phone { width: 92px; height: 176px; border-radius: 20px; padding: 5px; background: #1c1c1e; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.phone-screen { height: 100%; border-radius: 15px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 18px 8px 8px; position: relative; }
+.phone-screen::before { content: ""; position: absolute; top: 5px; left: 50%; width: 28px; height: 7px; border-radius: 6px; background: #1c1c1e; transform: translateX(-50%); }
+.ios-radio { width: 22px; height: 22px; border-radius: 999px; border: 1.5px solid var(--color-stone-400); display: grid; place-items: center; }
+.ios-radio[data-on="true"] { border: none; background: var(--color-brand); color: var(--color-on-brand); }
+.stat-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); transition: transform .15s ease, box-shadow .15s ease; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(0,0,0,.25); }
+.stat-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, var(--tint) 0%, transparent 70%); opacity: .55; pointer-events: none; }
+.menu-pop { position: absolute; z-index: 40; min-width: 200px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 18px 40px -16px rgba(0,0,0,.35); padding: 6px; }
+.menu-item { display: flex; width: 100%; align-items: center; gap: 8px; border-radius: 8px; padding: 7px 10px; font-size: 14px; text-align: left; }
+.menu-item:hover { background: var(--color-stone-100); }
+@media (prefers-reduced-motion: reduce) { .ios-switch::after, .stat-card { transition: none; } }
+.app-wave { background:
+    radial-gradient(60% 120% at 20% -40%, color-mix(in srgb, var(--color-brand) 12%, transparent), transparent 70%),
+    radial-gradient(40% 90% at 70% -50%, color-mix(in srgb, var(--color-brand) 9%, transparent), transparent 70%); }
+.sidebar-wave { background:
+    radial-gradient(120% 60% at 0% 100%, color-mix(in srgb, var(--color-brand) 10%, transparent), transparent 65%); }

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import AuthContext, accessible_client_ids, get_auth, require_admin
@@ -23,6 +23,8 @@ from ..models import (
 from ..schemas import (
     ActivityOut,
     FirmCreate,
+    DocumentOut,
+    FirmDocumentOut,
     FirmOut,
     InvitationCreate,
     InvitationOut,
@@ -185,12 +187,63 @@ def firm_stats(ctx: AuthContext = Depends(get_auth), db: Session = Depends(get_d
              "status": d.status, "created_at": d.created_at}
             for d, cname in rows
         ]
+    # Week-over-week movement, measured from real timestamps (never estimated).
+    now = datetime.now(timezone.utc)
+    w1, w2 = now - timedelta(days=7), now - timedelta(days=14)
+
+    trend = dict.fromkeys(("clients_7d", "clients_prev_7d", "ready_7d", "ready_prev_7d", "failed_7d", "failed_prev_7d",
+                           "uploads_7d", "uploads_prev_7d"), 0)
+    if client_ids:
+        # One round trip for all document windows, one for workspaces.
+        failed = Document.status == "FAILED"
+        row = db.execute(select(
+            func.count().filter(Document.ready_at >= w1),
+            func.count().filter(Document.ready_at >= w2, Document.ready_at < w1),
+            func.count().filter(failed, Document.updated_at >= w1),
+            func.count().filter(failed, Document.updated_at >= w2, Document.updated_at < w1),
+            func.count().filter(Document.created_at >= w1),
+            func.count().filter(Document.created_at >= w2, Document.created_at < w1),
+        ).where(Document.firm_id == ctx.firm.id, Document.client_id.in_(client_ids))).one()
+        crow = db.execute(select(
+            func.count().filter(Client.created_at >= w1),
+            func.count().filter(Client.created_at >= w2, Client.created_at < w1),
+        ).where(Client.firm_id == ctx.firm.id, Client.id.in_(client_ids))).one()
+        trend.update(ready_7d=row[0], ready_prev_7d=row[1], failed_7d=row[2], failed_prev_7d=row[3],
+                     uploads_7d=row[4], uploads_prev_7d=row[5], clients_7d=crow[0], clients_prev_7d=crow[1])
     return {
         "clients": len(client_ids),
         "documents": sum(counts.values()),
         "by_status": counts,
         "recent_uploads": recent,
+        "trend": trend,
     }
+
+
+@router.get("/documents", response_model=list[FirmDocumentOut])
+def firm_documents(status: str | None = None, q: str | None = None, client_id: str | None = None, limit: int = 200,
+                   ctx: AuthContext = Depends(get_auth), db: Session = Depends(get_db)):
+    """Documents across every workspace this user can open. Workspace scope is decided here, on the
+    server: a client_id outside that scope simply matches nothing."""
+    client_ids = accessible_client_ids(db, ctx)
+    if client_id is not None:
+        client_ids = [c for c in client_ids if c == client_id]
+    if not client_ids:
+        return []
+    stmt = (select(Document, Client.name).join(Client, Client.id == Document.client_id)
+            .options(selectinload(Document.job))  # one query for all jobs, not one per row
+            .where(Document.firm_id == ctx.firm.id, Document.client_id.in_(client_ids)))
+    if status:
+        wanted = [x.strip().upper() for x in status.split(",") if x.strip()]
+        stmt = stmt.where(Document.status.in_(wanted))
+    if q:
+        stmt = stmt.where(Document.filename.ilike(f"%{q}%"))
+    rows = db.execute(stmt.order_by(Document.created_at.desc()).limit(max(1, min(limit, 500)))).all()
+    return [
+        FirmDocumentOut(**DocumentOut.model_validate(d).model_dump(), client_name=cname,
+                        job_stage=d.job.stage if d.job else None, job_status=d.job.status if d.job else None,
+                        job_attempts=d.job.attempts if d.job else None)
+        for d, cname in rows
+    ]
 
 
 @router.get("/activity", response_model=list[ActivityOut])
@@ -199,5 +252,14 @@ def firm_activity(limit: int = 30, ctx: AuthContext = Depends(get_auth), db: Ses
     q = select(AuditLog).where(AuditLog.firm_id == ctx.firm.id)
     if not ctx.is_admin:
         q = q.where(AuditLog.client_id.in_(client_ids))
-    rows = db.scalars(q.order_by(AuditLog.id.desc()).limit(min(limit, 100)))
-    return [ActivityOut.model_validate(r, from_attributes=True) for r in rows]
+    rows = list(db.scalars(q.order_by(AuditLog.id.desc()).limit(max(1, min(limit, 100)))))
+    names = {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_({r.user_id for r in rows if r.user_id})))}
+    cnames = {c.id: c.name for c in db.scalars(select(Client).where(
+        Client.firm_id == ctx.firm.id, Client.id.in_({r.client_id for r in rows if r.client_id})))}
+    out = []
+    for r in rows:
+        a = ActivityOut.model_validate(r, from_attributes=True)
+        a.actor_name = names.get(r.user_id) if r.user_id else None
+        a.client_name = cnames.get(r.client_id) if r.client_id else None
+        out.append(a)
+    return out

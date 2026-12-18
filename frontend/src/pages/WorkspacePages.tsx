@@ -5,24 +5,19 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Activity, Client, ClientDetail, Member } from "../api/types";
 import { ClientNav } from "../components/ClientNav";
-import { Badge, Button, Card, CardHeader, Empty, ErrorNote, fmtDate, Input, Label, PageHeader, Select, Spinner, StatusBadge, Table, Textarea } from "../components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorNote, fmtDate, Input, Label, PageHeader, Select, Spinner, Table, Textarea } from "../components/ui";
+import { ACTION_LABEL, actorLabel } from "../lib/activity";
 import { isAdmin, isStaff, useAuth } from "../lib/auth";
 
-const ACTION_LABEL: Record<string, string> = {
-  "document.uploaded": "uploaded", "document.duplicate_upload": "re-uploaded (duplicate)", "document.retried": "retried processing of",
-  "document.deleted": "deleted", "chat.asked": "asked a question", "client.created": "created workspace", "client.member_added": "assigned a member",
-  "client.member_removed": "removed a member", "member.invited": "invited", "member.role_changed": "changed a role", "document.exported": "exported",
-  "client.exported": "exported workspace data", "user.registered": "joined", "firm.created": "created the firm",
-};
-
 export function ActivityList({ items }: { items: Activity[] }) {
+  const { user } = useAuth();
   if (!items.length) return <Empty title="No activity yet" />;
   return (
     <ul className="divide-y divide-line">
       {items.map((a) => (
         <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
           <span>
-            <span className="text-muted">Someone</span> {ACTION_LABEL[a.action] ?? a.action}
+            <span className="text-muted">{actorLabel(a, user?.id)}</span> {ACTION_LABEL[a.action] ?? a.action}
             {a.detail?.filename && <span className="font-medium"> {a.detail.filename}</span>}
             {a.detail?.name && <span className="font-medium"> {a.detail.name}</span>}
           </span>
@@ -30,56 +25,6 @@ export function ActivityList({ items }: { items: Activity[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function DashboardPage() {
-  const { firm, user } = useAuth();
-  const stats = useQuery({ queryKey: ["stats"], queryFn: () => api("/firms/stats"), refetchInterval: 5000 });
-  const activity = useQuery({ queryKey: ["activity"], queryFn: () => api<Activity[]>("/firms/activity?limit=15") });
-  const s = stats.data;
-  const tiles = s ? [
-    { label: "Client workspaces", value: s.clients },
-    { label: "Documents ready", value: s.by_status.READY },
-    { label: "In progress", value: s.by_status.QUEUED + s.by_status.PROCESSING },
-    { label: "Failed", value: s.by_status.FAILED, bad: s.by_status.FAILED > 0 },
-  ] : [];
-  return (
-    <>
-      <PageHeader title={`Good to see you, ${user?.full_name.split(" ")[0]}`} sub={`${firm?.name} · figures cover only the workspaces you can access`}
-        actions={isAdmin(firm?.role) && <Link to="/clients?new=1"><Button><FolderPlus className="h-4 w-4" />New workspace</Button></Link>} />
-      {stats.isLoading ? <Spinner /> : (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {tiles.map((t) => (
-            <Card key={t.label} className="px-4 py-3">
-              <div className="text-xs text-muted">{t.label}</div>
-              <div className={"mt-1 text-2xl font-semibold tabular-nums " + (t.bad ? "text-bad" : "")}>{t.value}</div>
-            </Card>
-          ))}
-        </div>
-      )}
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader title="Recent uploads" />
-          {s?.recent_uploads?.length ? (
-            <Table head={["Document", "Workspace", "Status", "Uploaded"]}>
-              {s.recent_uploads.map((d: any) => (
-                <tr key={d.id} className="hover:bg-stone-50">
-                  <td className="px-3 py-2"><Link className="hover:underline" to={`/documents/${d.id}/extraction`}>{d.filename}</Link></td>
-                  <td className="px-3 py-2"><Link className="text-muted hover:underline" to={`/clients/${d.client_id}`}>{d.client_name}</Link></td>
-                  <td className="px-3 py-2"><StatusBadge status={d.status} /></td>
-                  <td className="px-3 py-2 text-muted">{fmtDate(d.created_at)}</td>
-                </tr>
-              ))}
-            </Table>
-          ) : <Empty icon={<FileText />} title="No documents yet">Open a client workspace and upload invoices, agreements or scans.</Empty>}
-        </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader title="Activity" />
-          <ActivityList items={activity.data ?? []} />
-        </Card>
-      </div>
-    </>
   );
 }
 

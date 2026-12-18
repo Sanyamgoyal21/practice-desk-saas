@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { Layout } from "./components/Layout";
 import { Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
-import { ProfilePage, SettingsPage } from "./pages/AccountPages";
+import { ProfilePage, SettingsPage, TeamPage } from "./pages/AccountPages";
+import { DashboardPage } from "./pages/DashboardPage";
+import { ActivityPage, AppearancePage, AssistantPage, DocumentsPage, HelpPage, JobsPage, ReportsPage } from "./pages/HubPages";
 import { LoginPage, OnboardingPage, RegisterPage } from "./pages/AuthPages";
 import { LandingPage } from "./pages/LandingPage";
 import { ChatPage, CitationPage } from "./pages/ChatPages";
 import { ExtractionPage, LibraryPage, ProcessingPage, UploadPage, ViewerPage } from "./pages/DocumentPages";
-import { ClientMembersPage, ClientOverviewPage, ClientsPage, DashboardPage } from "./pages/WorkspacePages";
+import { ClientMembersPage, ClientOverviewPage, ClientsPage } from "./pages/WorkspacePages";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { ready, user, firm } = useAuth();
@@ -40,6 +42,14 @@ export default function App() {
         <Route path="documents/:docId" element={<ViewerPage />} />
         <Route path="documents/:docId/extraction" element={<ExtractionPage />} />
         <Route path="citations/:citationId" element={<CitationPage />} />
+        <Route path="documents" element={<DocumentsPage />} />
+        <Route path="assistant" element={<AssistantPage />} />
+        <Route path="jobs" element={<JobsPage />} />
+        <Route path="team" element={<TeamPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="activity" element={<ActivityPage />} />
+        <Route path="help" element={<HelpPage />} />
+        <Route path="appearance" element={<AppearancePage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ExternalLink, Filter, MessageSquarePlus, Send, Zap } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, openOriginal } from "../api/client";
 import type { Citation, Conversation, ConversationDetail, Message } from "../api/types";
 import { PageView } from "../components/PageView";
@@ -16,7 +16,7 @@ export function AnswerText({ text, onCite }: { text: string; onCite: (n: number)
       const b = part.match(/^\*\*([^*]+)\*\*$/);
       if (b) return <strong key={key + i}>{b[1]}</strong>;
       const c = part.match(/^\[(\d+)\]$/);
-      if (c) return <button key={key + i} onClick={() => onCite(Number(c[1]))} className="mx-0.5 rounded bg-brand-soft px-1 text-xs font-semibold text-brand hover:bg-brand hover:text-white" aria-label={`Citation ${c[1]}`}>{c[1]}</button>;
+      if (c) return <button key={key + i} onClick={() => onCite(Number(c[1]))} className="mx-0.5 rounded bg-brand-soft px-1 text-xs font-semibold text-brand hover:bg-brand hover:text-on-brand" aria-label={`Citation ${c[1]}`}>{c[1]}</button>;
       return <Fragment key={key + i}>{part}</Fragment>;
     });
   const blocks = text.split(/\n{2,}/);
@@ -47,7 +47,7 @@ function CitationList({ cites, active }: { cites: Citation[]; active: number | n
       {cites.map((c) => (
         <div key={c.id} id={`cit-${c.id}`} className={"rounded-md border px-3 py-2 text-xs " + (active === c.rank ? "border-amber-400 bg-amber-50" : "border-line bg-stone-50")}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="rounded bg-brand px-1 font-semibold text-white">{c.rank}</span>
+            <span className="rounded bg-brand px-1 font-semibold text-on-brand">{c.rank}</span>
             <span className="font-medium">{c.filename}</span><span className="text-muted">p.{c.page}</span>
             {c.section_path && <span className="truncate text-muted">· {c.section_path}</span>}
             <span className="ml-auto flex gap-2">
@@ -64,7 +64,7 @@ function CitationList({ cites, active }: { cites: Citation[]; active: number | n
 
 function Bubble({ m }: { m: Message }) {
   const [active, setActive] = useState<number | null>(null);
-  if (m.role === "user") return <div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-white">{m.content}</div>;
+  if (m.role === "user") return <div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-on-brand">{m.content}</div>;
   const st = STATUS[m.meta?.status] ?? STATUS.answered;
   return (
     <Card className="max-w-[92%] px-4 py-3">
@@ -103,6 +103,18 @@ export function ChatPage() {
     onSuccess: (r) => { setConv(r.conversation_id); qc.invalidateQueries({ queryKey: ["conversation", r.conversation_id] }); qc.invalidateQueries({ queryKey: ["conversations", id] }); setQ(""); },
     onSettled: () => setOptimistic(null),
   });
+  // A question handed over from the AI Assistant page is asked once, then cleared from history state.
+  const loc = useLocation();
+  const navTo = useNavigate();
+  const handed = useRef(false);
+  useEffect(() => {
+    const first = (loc.state as { ask?: string } | null)?.ask?.trim();
+    if (!first || handed.current) return;
+    handed.current = true;
+    navTo(loc.pathname, { replace: true, state: null });
+    ask.mutate(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const end = useRef<HTMLDivElement>(null);
   // Block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must return
   // nothing or a cleanup function (returning the Promise crashed the page after each answer).
@@ -133,7 +145,7 @@ export function ChatPage() {
             )}
             {conv.isLoading && <Spinner />}
             {messages.map((m) => <Bubble key={m.id} m={m} />)}
-            {optimistic && <><div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-white">{optimistic}</div><Spinner label="Searching evidence" /></>}
+            {optimistic && <><div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-on-brand">{optimistic}</div><Spinner label="Searching evidence" /></>}
             <ErrorNote error={ask.error} />
             <div ref={end} />
           </div>

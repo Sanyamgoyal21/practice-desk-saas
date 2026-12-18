@@ -11,7 +11,7 @@ function Shell({ title, sub, children, foot }: { title: string; sub: string; chi
     <div className="grid min-h-full place-items-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-brand font-bold text-white">P</div>
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-brand font-bold text-on-brand">P</div>
           <span className="text-lg font-semibold">Practice Desk</span>
         </div>
         <Card className="p-6">

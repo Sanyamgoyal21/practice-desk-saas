@@ -42,7 +42,7 @@ export function PageView({ imagePath, highlights = [], alt }: { imagePath: strin
   if (!url) return <Spinner label="Rendering page" />;
   return (
     <div className="relative inline-block w-full select-none">
-      <img src={url} alt={alt} className="block w-full rounded border border-line bg-white" />
+      <img src={url} alt={alt} className="block w-full rounded border border-line bg-surface" />
       {highlights.map((h, i) => (
         <button
           key={i}

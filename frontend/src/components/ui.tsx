@@ -15,10 +15,10 @@ export function Button({ variant = "primary", size = "md", loading, className, c
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
         size === "sm" ? "h-8 px-2.5 text-sm" : "h-9 px-3.5 text-sm",
-        variant === "primary" && "bg-brand text-white hover:bg-[#173d36]",
-        variant === "secondary" && "border border-line bg-white hover:bg-stone-50",
+        variant === "primary" && "bg-brand text-on-brand hover:brightness-110",
+        variant === "secondary" && "border border-line bg-surface hover:bg-stone-50",
         variant === "ghost" && "hover:bg-stone-100 text-ink",
-        variant === "danger" && "bg-bad text-white hover:bg-[#8a3024]",
+        variant === "danger" && "bg-bad text-white hover:brightness-110",
         className,
       )}
     >
@@ -29,13 +29,13 @@ export function Button({ variant = "primary", size = "md", loading, className, c
 }
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cn("h-9 w-full rounded-md border border-line bg-white px-3 text-sm placeholder:text-stone-400 focus:border-brand focus:outline-none", className)} />;
+  return <input {...p} className={cn("h-9 w-full rounded-md border border-line bg-surface px-3 text-sm placeholder:text-stone-400 focus:border-brand focus:outline-none", className)} />;
 }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...p} className={cn("w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-400 focus:border-brand focus:outline-none", className)} />;
+  return <textarea {...p} className={cn("w-full rounded-md border border-line bg-surface px-3 py-2 text-sm placeholder:text-stone-400 focus:border-brand focus:outline-none", className)} />;
 }
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...p} className={cn("h-9 rounded-md border border-line bg-white px-2 text-sm focus:border-brand focus:outline-none", className)}>{children}</select>;
+  return <select {...p} className={cn("h-9 rounded-md border border-line bg-surface px-2 text-sm focus:border-brand focus:outline-none", className)}>{children}</select>;
 }
 export function Label({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
@@ -45,7 +45,7 @@ export function Label({ children, hint }: { children: ReactNode; hint?: ReactNod
   );
 }
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-lg border border-line bg-white", className)}>{children}</div>;
+  return <div className={cn("rounded-lg border border-line bg-surface", className)}>{children}</div>;
 }
 export function CardHeader({ title, action, sub }: { title: ReactNode; action?: ReactNode; sub?: ReactNode }) {
   return (

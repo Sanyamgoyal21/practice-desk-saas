@@ -358,3 +358,13 @@ class ActivityOut(BaseModel):
     target_id: str | None
     detail: dict[str, Any]
     created_at: datetime
+    actor_name: str | None = None
+    client_name: str | None = None
+
+
+class FirmDocumentOut(DocumentOut):
+    """A document in the firm-wide list, with the workspace it belongs to and its job state."""
+    client_name: str
+    job_stage: str | None = None
+    job_status: str | None = None
+    job_attempts: int | None = None

@@ -27,4 +27,8 @@ export interface Citation { id: string; rank: number; document_id: string; filen
 export interface Message { id: string; role: "user" | "assistant"; content: string; meta: any; created_at: string; citations: Citation[] }
 export interface Conversation { id: string; client_id: string; title: string; created_at: string; updated_at: string }
 export interface ConversationDetail extends Conversation { messages: Message[] }
-export interface Activity { id: number; action: string; user_id: string | null; client_id: string | null; target_type: string | null; target_id: string | null; detail: any; created_at: string }
+export interface Activity { id: number; action: string; user_id: string | null; client_id: string | null; target_type: string | null; target_id: string | null; detail: any; created_at: string; actor_name?: string | null; client_name?: string | null }
+export interface FirmDoc extends Doc { client_name: string; job_stage: string | null; job_status: string | null; job_attempts: number | null }
+export interface Trend { clients_7d: number; clients_prev_7d: number; ready_7d: number; ready_prev_7d: number; failed_7d: number; failed_prev_7d: number; uploads_7d: number; uploads_prev_7d: number }
+export interface RecentUpload { id: string; filename: string; client_id: string; client_name: string; status: DocStatus; created_at: string }
+export interface FirmStats { clients: number; documents: number; by_status: Record<DocStatus, number>; recent_uploads: RecentUpload[]; trend: Trend }

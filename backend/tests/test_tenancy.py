@@ -107,3 +107,28 @@ def test_10b_conversations_are_private_and_client_scoped(api):
     r = api.post(f"/api/clients/{c2}/chat", json={"question": "x", "conversation_id": conv}, headers=acc)
     assert r.status_code == 404
     assert api.get(f"/api/conversations/{conv}", headers=acc).status_code == 200
+
+
+def test_10c_firm_wide_lists_stay_in_scope(api):
+    """The dashboard's firm-wide document list, stats and activity only cover workspaces the caller can open."""
+    a, b = Firm(api), Firm(api)
+    c1, c2 = a.client("Scope One"), a.client("Scope Two")
+    cb = b.client()
+    d1 = a.upload(c1, PNG)[0]["document_id"]
+    d2 = a.upload(c2, PNG)[0]["document_id"]
+    db_ = b.upload(cb, PNG)[0]["document_id"]
+    acct = a.user("accountant", [c1])
+
+    owner_ids = {d["id"] for d in api.get("/api/firms/documents", headers=a.owner).json()}
+    assert {d1, d2} <= owner_ids and db_ not in owner_ids
+    acct_docs = api.get("/api/firms/documents", headers=acct).json()
+    assert [d["id"] for d in acct_docs] == [d1] and acct_docs[0]["client_name"] == "Scope One"
+    # Naming an unassigned or foreign workspace does not widen the scope.
+    assert api.get(f"/api/firms/documents?client_id={c2}", headers=acct).json() == []
+    assert api.get(f"/api/firms/documents?client_id={cb}", headers=a.owner).json() == []
+    # Stats and activity follow the same scope.
+    s = api.get("/api/firms/stats", headers=acct).json()
+    assert s["clients"] == 1 and s["documents"] == 1 and s["trend"]["uploads_7d"] == 1
+    acts = api.get("/api/firms/activity", headers=acct).json()
+    assert acts and all(x["client_id"] in (None, c1) for x in acts if x["client_id"])
+    assert all(x["client_name"] in (None, "Scope One") for x in acts)
