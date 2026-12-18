@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, FolderPlus, MessageSquare, Upload, UserMinus, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, CheckCircle2, FileText, FolderPlus, MessageSquare, Plus, RefreshCw, Search, Upload, UserMinus, UserPlus } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
-import type { Activity, Client, ClientDetail, Member } from "../api/types";
+import type { Activity, Client, ClientDetail, FirmDoc, Member } from "../api/types";
+import { StatCard } from "./DashboardPage";
 import { ClientNav } from "../components/ClientNav";
-import { Badge, Button, Card, CardHeader, Empty, ErrorNote, fmtDate, Input, Label, PageHeader, Select, Spinner, Table, Textarea } from "../components/ui";
-import { ACTION_LABEL, actorLabel } from "../lib/activity";
+import { Badge, Button, Card, cn, CardHeader, Empty, ErrorNote, fmtDate, Input, Label, PageHeader, Select, Spinner, Table, Textarea } from "../components/ui";
+import { ACTION_LABEL, activityIcon, activitySubject, actorLabel, TONE_CLS } from "../lib/activity";
 import { isAdmin, isStaff, useAuth } from "../lib/auth";
 
 export function ActivityList({ items }: { items: Activity[] }) {
@@ -14,16 +15,19 @@ export function ActivityList({ items }: { items: Activity[] }) {
   if (!items.length) return <Empty title="No activity yet" />;
   return (
     <ul className="divide-y divide-line">
-      {items.map((a) => (
-        <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-          <span>
-            <span className="text-muted">{actorLabel(a, user?.id)}</span> {ACTION_LABEL[a.action] ?? a.action}
-            {a.detail?.filename && <span className="font-medium"> {a.detail.filename}</span>}
-            {a.detail?.name && <span className="font-medium"> {a.detail.name}</span>}
-          </span>
-          <span className="shrink-0 text-xs text-muted">{fmtDate(a.created_at)}</span>
-        </li>
-      ))}
+      {items.map((a) => {
+        const m = activityIcon(a);
+        return (
+          <li key={a.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+            <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", TONE_CLS[m.tone])}>{m.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-muted">{actorLabel(a, user?.id)} {ACTION_LABEL[a.action] ?? a.action}</span>
+              {activitySubject(a) && <span className="block truncate font-semibold">{activitySubject(a)}</span>}
+            </span>
+            <span className="shrink-0 text-xs text-muted">{fmtDate(a.created_at)}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -42,12 +46,22 @@ export function ClientsPage() {
     onSuccess: (c) => { qc.invalidateQueries({ queryKey: ["clients"] }); nav(`/clients/${c.id}`); },
   });
   const list = (clients.data ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
+  const docs = useQuery({ queryKey: ["firm-docs", "limit=500"], queryFn: () => api<FirmDoc[]>("/firms/documents?limit=500") });
+  const counts = useMemo(() => {
+    const m: Record<string, { ready: number; active: number; failed: number }> = {};
+    for (const d of docs.data ?? []) {
+      const c = (m[d.client_id] ??= { ready: 0, active: 0, failed: 0 });
+      if (d.status === "READY") c.ready++; else if (d.status === "FAILED") c.failed++; else c.active++;
+    }
+    return m;
+  }, [docs.data]);
   return (
     <>
-      <PageHeader title="Client workspaces" sub="Each workspace has its own documents, index and chat. You only see the ones you are assigned to."
-        actions={isAdmin(firm?.role) && <Button onClick={() => setOpen(!open)}><FolderPlus className="h-4 w-4" />New workspace</Button>} />
+      <PageHeader title="Client Workspaces" sub="Each workspace has its own documents, index and chat. You only see the ones you are assigned to."
+        actions={isAdmin(firm?.role) && <Button onClick={() => setOpen(!open)}><Plus className="h-4 w-4" strokeWidth={2.6} />New Workspace</Button>} />
       {open && (
-        <Card className="mb-4 p-4">
+        <Card className="mb-5 p-5">
+          <h2 className="mb-3 font-bold">New client workspace</h2>
           <form className="grid gap-3 md:grid-cols-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
             <div><Label>Client name</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="md:col-span-2"><Label hint="(optional)">Description</Label><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
@@ -55,21 +69,41 @@ export function ClientsPage() {
           </form>
         </Card>
       )}
-      <Input className="mb-3 max-w-xs" placeholder="Filter workspaces" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Card>
-        {clients.isLoading ? <Spinner /> : list.length === 0 ? <Empty icon={<FolderPlus />} title="No workspaces">{isAdmin(firm?.role) ? "Create one to start uploading." : "Ask a firm admin to assign you to a client."}</Empty> : (
-          <Table head={["Workspace", "Description", "Created", ""]}>
-            {list.map((c) => (
-              <tr key={c.id} className="hover:bg-stone-50">
-                <td className="px-3 py-2 font-medium"><Link to={`/clients/${c.id}`} className="hover:underline">{c.name}</Link></td>
-                <td className="px-3 py-2 text-muted">{c.description || "—"}</td>
-                <td className="px-3 py-2 text-muted">{fmtDate(c.created_at)}</td>
-                <td className="px-3 py-2 text-right"><Link to={`/clients/${c.id}/chat`}><Button size="sm" variant="secondary"><MessageSquare className="h-3.5 w-3.5" />Ask</Button></Link></td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
+      <div className="relative mb-4 max-w-xs">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <Input className="pl-10" placeholder="Filter workspaces" aria-label="Filter workspaces" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {clients.isLoading ? <Spinner /> : list.length === 0 ? (
+        <Card><Empty icon={<FolderPlus />} title="No workspaces">{isAdmin(firm?.role) ? "Create one to start uploading." : "Ask a firm admin to assign you to a client."}</Empty></Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((c) => {
+            const n = counts[c.id] ?? { ready: 0, active: 0, failed: 0 };
+            return (
+              <Card key={c.id} className="flex flex-col p-5 transition-shadow hover:shadow-[0_10px_24px_-12px_rgba(0,0,0,.25)]">
+                <Link to={`/clients/${c.id}`} className="flex items-start gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-lg font-bold text-brand">{c.name.trim().charAt(0).toUpperCase()}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[17px] font-bold hover:underline">{c.name}</span>
+                    <span className="line-clamp-2 text-sm text-muted">{c.description || "No description"}</span>
+                  </span>
+                </Link>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Badge tone="good">{docs.data ? n.ready : "…"} ready</Badge>
+                  {n.active > 0 && <Badge tone="info">{n.active} processing</Badge>}
+                  {n.failed > 0 && <Badge tone="bad">{n.failed} failed</Badge>}
+                </div>
+                <div className="mb-4 mt-1.5 text-xs text-muted">Created {fmtDate(c.created_at)}</div>
+                <div className="mt-auto flex gap-2 border-t border-line pt-4">
+                  <Link to={`/clients/${c.id}/chat`} className="flex-1"><Button className="w-full" size="sm"><MessageSquare className="h-3.5 w-3.5" />Ask</Button></Link>
+                  <Link to={`/clients/${c.id}/documents`}><Button size="sm" variant="secondary"><FileText className="h-3.5 w-3.5" />Documents</Button></Link>
+                  {isStaff(firm?.role) && <Link to={`/clients/${c.id}/upload`}><Button size="sm" variant="secondary" aria-label={`Upload to ${c.name}`}><Upload className="h-3.5 w-3.5" /></Button></Link>}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -108,10 +142,13 @@ export function ClientOverviewPage() {
       {c.isLoading ? <Spinner /> : c.data && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <div className="grid grid-cols-4 gap-3">
-              {["READY", "QUEUED", "PROCESSING", "FAILED"].map((k) => (
-                <Card key={k} className="px-4 py-3"><div className="text-xs text-muted">{k.toLowerCase()}</div><div className="mt-1 text-2xl font-semibold tabular-nums">{counts[k] ?? 0}</div></Card>
-              ))}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <StatCard tone="green" to={`/documents?client=${id}&status=READY`} icon={<CheckCircle2 className="h-7 w-7" />} label="Ready" value={counts.READY ?? 0}
+                trend={<span className="text-[13px] text-muted">searchable in Ask</span>} />
+              <StatCard tone="amber" to="/jobs" icon={<RefreshCw className="h-7 w-7" />} label="In progress" value={(counts.QUEUED ?? 0) + (counts.PROCESSING ?? 0)}
+                trend={<span className="text-[13px] text-muted">{counts.QUEUED ?? 0} queued</span>} />
+              <StatCard tone="red" to={`/documents?client=${id}&status=FAILED`} icon={<AlertTriangle className="h-7 w-7" />} label="Failed" value={counts.FAILED ?? 0}
+                trend={<span className="text-[13px] text-muted">{counts.FAILED ? "open to retry" : "nothing to fix"}</span>} />
             </div>
             <Card className="p-4">
               <div className="flex flex-wrap gap-2">

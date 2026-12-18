@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, BarChart3, CheckCircle2, Clock, FileImage, FileText, Layers, Loader2, Minus, MoreVertical, Plus, RefreshCw, Users, XCircle, Zap } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, BarChart3, FileImage, FileText, Layers, Loader2, Minus, MoreVertical, Plus, RefreshCw, Users, XCircle, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, openOriginal } from "../api/client";
-import type { Activity, DocStatus, FirmStats } from "../api/types";
-import { cn, ErrorNote, Spinner } from "../components/ui";
+import type { Activity, FirmStats } from "../api/types";
+import { cn, ErrorNote, Spinner, StatusBadge } from "../components/ui";
 import { ACTION_LABEL, activityIcon, activitySubject, actorLabel, TONE_CLS, usePopover } from "../lib/activity";
 import { isAdmin, isStaff, useAuth } from "../lib/auth";
 
@@ -27,16 +27,7 @@ export function FileIcon({ filename, mime }: { filename: string; mime?: string }
   );
 }
 
-export function StatusPill({ status }: { status: DocStatus | string }) {
-  const m: Record<string, { cls: string; icon: ReactNode }> = {
-    READY: { cls: "bg-brand-soft text-brand", icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
-    FAILED: { cls: "bg-bad-soft text-bad", icon: <XCircle className="h-3.5 w-3.5" /> },
-    PROCESSING: { cls: "bg-info-soft text-info", icon: <Loader2 className="h-3.5 w-3.5 animate-spin" /> },
-    QUEUED: { cls: "bg-warn-soft text-warn", icon: <Clock className="h-3.5 w-3.5" /> },
-  };
-  const s = m[status] ?? m.QUEUED;
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tracking-wide", s.cls)}>{s.icon}{status}</span>;
-}
+export const StatusPill = StatusBadge;
 
 /** The ⋮ menu on a document row. Every action calls the real API; the server re-checks permissions. */
 export function DocRowMenu({ doc }: { doc: { id: string; client_id: string; filename: string; status: string } }) {
@@ -93,7 +84,7 @@ function Trend({ dir, tone, children }: { dir: "up" | "down" | "flat"; tone: "go
   );
 }
 
-function StatCard({ tone, icon, label, value, trend, to }: { tone: Tone; icon: ReactNode; label: string; value: number; trend: ReactNode; to: string }) {
+export function StatCard({ tone, icon, label, value, trend, to }: { tone: Tone; icon: ReactNode; label: string; value: number; trend: ReactNode; to: string }) {
   return (
     <Link to={to} className="stat-card block p-5" style={{ ["--tint" as string]: TINT[tone].tint }}>
       <div className="relative flex items-center gap-4">

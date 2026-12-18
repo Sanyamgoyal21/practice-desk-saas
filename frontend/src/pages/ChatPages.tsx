@@ -45,7 +45,7 @@ function CitationList({ cites, active }: { cites: Citation[]; active: number | n
   return (
     <div className="mt-3 space-y-1.5">
       {cites.map((c) => (
-        <div key={c.id} id={`cit-${c.id}`} className={"rounded-md border px-3 py-2 text-xs " + (active === c.rank ? "border-amber-400 bg-amber-50" : "border-line bg-stone-50")}>
+        <div key={c.id} id={`cit-${c.id}`} className={"rounded-xl border px-3 py-2 text-xs " + (active === c.rank ? "border-amber-400 bg-amber-50" : "border-line bg-stone-50")}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="rounded bg-brand px-1 font-semibold text-on-brand">{c.rank}</span>
             <span className="font-medium">{c.filename}</span><span className="text-muted">p.{c.page}</span>
@@ -64,10 +64,10 @@ function CitationList({ cites, active }: { cites: Citation[]; active: number | n
 
 function Bubble({ m }: { m: Message }) {
   const [active, setActive] = useState<number | null>(null);
-  if (m.role === "user") return <div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-on-brand">{m.content}</div>;
+  if (m.role === "user") return <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-on-brand shadow-sm">{m.content}</div>;
   const st = STATUS[m.meta?.status] ?? STATUS.answered;
   return (
-    <Card className="max-w-[92%] px-4 py-3">
+    <Card className="max-w-[92%] rounded-bl-md px-4 py-3">
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <Badge tone={st.tone}>{st.label}</Badge>
         {m.meta?.cache?.status === "hit" && <Badge tone="info" title="Reused a cached result computed on the same index version"><Zap className="h-3 w-3" />cached</Badge>}
@@ -131,7 +131,7 @@ export function ChatPage() {
           <Button variant="secondary" size="sm" className="w-full" onClick={() => setConv(null)}><MessageSquarePlus className="h-4 w-4" />New conversation</Button>
           <ul className="mt-2 max-h-[60vh] space-y-0.5 overflow-auto">
             {(convs.data ?? []).map((c) => (
-              <li key={c.id}><button onClick={() => setConv(c.id)} className={"w-full truncate rounded px-2 py-1.5 text-left text-sm " + (c.id === convId ? "bg-brand-soft text-brand" : "hover:bg-stone-100")}>{c.title}</button></li>
+              <li key={c.id}><button onClick={() => setConv(c.id)} className={"w-full truncate rounded-lg px-2.5 py-2 text-left text-sm " + (c.id === convId ? "bg-brand-soft text-brand" : "hover:bg-stone-100")}>{c.title}</button></li>
             ))}
           </ul>
         </Card>
@@ -145,7 +145,7 @@ export function ChatPage() {
             )}
             {conv.isLoading && <Spinner />}
             {messages.map((m) => <Bubble key={m.id} m={m} />)}
-            {optimistic && <><div className="ml-auto max-w-[80%] rounded-lg bg-brand px-3.5 py-2 text-sm text-on-brand">{optimistic}</div><Spinner label="Searching evidence" /></>}
+            {optimistic && <><div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-on-brand shadow-sm">{optimistic}</div><Spinner label="Searching evidence" /></>}
             <ErrorNote error={ask.error} />
             <div ref={end} />
           </div>
