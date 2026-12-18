@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ from app.config import get_settings  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.logging_setup import configure_logging  # noqa: E402
 from app.migrate import upgrade_db  # noqa: E402
-from app.models import Client, ClientMembership, Firm, FirmMembership, User  # noqa: E402
+from app.models import Client, ClientMembership, Document, Firm, FirmMembership, User  # noqa: E402
 from app.security import hash_password  # noqa: E402
 from app.services.documents import UploadRejected, intake  # noqa: E402
 
@@ -103,8 +104,13 @@ def main() -> None:
                     print(f"  ! fixture folder missing: {d}")
                     continue
                 for f in sorted(p for p in d.iterdir() if p.suffix.lower() in (".pdf", ".png", ".jpg", ".jpeg")):
+                    data = f.read_bytes()
+                    # Already seeded: skip quietly, so restarts don't log a "duplicate upload" each time.
+                    if db.scalar(select(Document.id).where(Document.client_id == clients[cname].id,
+                                                           Document.sha256 == hashlib.sha256(data).hexdigest())):
+                        continue
                     try:
-                        res = intake(db, client=clients[cname], user_id=owner.id, filename=f.name, data=f.read_bytes())
+                        res = intake(db, client=clients[cname], user_id=owner.id, filename=f.name, data=data)
                         print(f"  {firm_name} / {cname}: {f.name} -> {res.document.status}{' (duplicate)' if res.duplicate else ''}")
                     except UploadRejected as e:
                         print(f"  {firm_name} / {cname}: {f.name} rejected: {e.code}")
