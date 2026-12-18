@@ -13,6 +13,7 @@ Practice Desk is a multi-tenant SaaS for accounting firms.
 | Evaluation | [EVALUATION/evaluation_report.md](EVALUATION/evaluation_report.md) (real, observed results) |
 | Status | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) |
 | API docs | `/api/docs` (OpenAPI) on a running instance |
+| Source | https://github.com/Sanyamgoyal21/practice-desk-saas |
 
 ## Quick start (Docker)
 
@@ -37,7 +38,7 @@ The OCR, embedding and reranker models are baked into the image at build time.
 - `DATABASE_URL=sqlite:////data/practice_desk.db`
 - a persistent volume on `/data`
 
-> The Dockerfile and compose file were written and every command they run was checked locally (migrations, seeding, model warm-up, serving the SPA from the API). The **Docker build itself was not run on the development machine, because Docker is not installed there.**
+> Docker is not installed on the development machine, so the image was not built there. It is built and run with Docker Compose on the AWS host that serves the live demo ([deploy/aws/](deploy/aws/)), which uses the same Dockerfile.
 
 ## Local development (no Docker)
 
@@ -52,7 +53,7 @@ python -c "from app.migrate import upgrade_db; upgrade_db()"
 python -m scripts.seed_demo   # optional demo tenants; reads DEMO_PASSWORD from the env or .env (processes fixtures, ~4 min)
 uvicorn app.main:app --reload --port 8000          # API
 python -m app.worker                               # worker (separate terminal), or RUN_WORKER_IN_API=true
-pytest -q                                          # 29 tests, ~2–3 min (runs the real pipeline)
+pytest -q                                          # 40 tests, ~2–3 min (runs the real pipeline)
 ```
 
 Settings are read from the repo-root `.env` (shared with Docker) and then `backend/.env`. On Windows, set `DATA_DIR` to a short path outside synced folders (e.g. `C:/Users/<you>/AppData/Local/practice-desk-data`), because the stored file names can exceed the 260-character path limit in deep folders.
@@ -93,6 +94,22 @@ Documents are uploaded through the normal intake service and processed by the re
   - open the scanned and handwritten invoices in the extraction viewer to see OCR confidence, flagged handwriting and the total-mismatch warning;
   - the corrupted PDF shows **Failed** with a reason;
   - as admin, upload with "simulate transient failure" and watch the automatic retry.
+
+## The web app
+
+- **Landing page** (`/welcome`): what the product does, with a scroll-driven invoice showing read → extract → cite.
+- **Sign in / Create account:** split layout with the brand panel beside the form.
+- **Dashboard:** firm-wide stat cards with week-over-week trends, a documents-by-status chart, recent uploads with per-row actions (open extraction, viewer, original, ask, retry, delete) and an activity timeline.
+- **Firm-wide pages** in the sidebar: Client Workspaces, Documents, AI Assistant, Processing Jobs (live queue with retry), Team & Access, Reports (14-day uploads, by type and by workspace, CSV export), Firm Settings, Help & Support, and a notifications bell.
+  - Every list is computed on the server from the clients the signed-in user may access, so an accountant sees only their assigned workspaces.
+- **Appearance settings**, iPhone-style:
+  - Light, Dark or Automatic (follows the device);
+  - eight accent colours;
+  - a text-size slider.
+  - Choices are saved in the browser.
+- **Inside a workspace:** Overview, Documents, Upload, Processing, Ask (chat) and Members.
+- **Page images** in the extraction viewer and citations are served as WebP (quality 85): about 75% smaller than PNG, with no visible difference.
+  - Pages rendered before this change are converted on first view.
 
 ## Features at a glance
 

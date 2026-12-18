@@ -6,7 +6,7 @@ _Run date: 2026-12-18. Environment: Windows 11, Python 3.12, CPU only, SQLite. D
 
 Every result below comes from an actual run. Nothing in this report was typed in by hand.
 
-1. **Automated backend suite** (`backend/tests`, pytest). The tests drive the **real API** (FastAPI TestClient) and the **real worker pipeline** (`drain()`), using the supplied fixtures plus documents created inside the tests. The fixtures are uploaded through the normal upload endpoint. No extraction output or answer is pre-computed. Full transcript: [pytest_output.txt](pytest_output.txt). **Result: 29 passed, 0 failed (140.6 s).**
+1. **Automated backend suite** (`backend/tests`, pytest). The tests drive the **real API** (FastAPI TestClient) and the **real worker pipeline** (`drain()`), using the supplied fixtures plus documents created inside the tests. The fixtures are uploaded through the normal upload endpoint. No extraction output or answer is pre-computed. Full transcript: [pytest_output.txt](pytest_output.txt). **Result: 40 passed, 0 failed (135.7 s).** The 11 tests added after the first evaluation cover the Sarvam LLM wording step (grounded rewrite, fallback on ungrounded or failed output), the firm-wide dashboard lists staying inside each user's client scope (`test_10c`), and older PNG page renders being converted to WebP.
 2. **Frontend unit tests** (Vitest). They cover the answer renderer, including injection safety. Transcript: [vitest_output.txt](vitest_output.txt). **Result: 2 passed.**
 3. **End-to-end smoke run.** All 15 fixtures were uploaded into four client workspaces through the API and processed by the worker. The production frontend build was then served by the API and checked over HTTP. The results are in §3.
 
