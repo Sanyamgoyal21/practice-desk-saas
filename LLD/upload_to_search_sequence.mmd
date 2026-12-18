@@ -7,20 +7,24 @@ sequenceDiagram
     participant W as Worker
     participant OCR as RapidOCR
     participant EMB as Embedder
+    participant LLM as Sarvam AI (optional)
 
+    Note over U,API: Upload
     U->>API: POST /api/clients/{cid}/documents (files[], Bearer JWT)
     API->>DB: membership check (firm from JWT, client assignment)
-    API->>API: validate size, magic bytes, pages, 50-PDF cap; SHA-256
+    API->>API: validate size, magic bytes, pages, 50-PDF cap · SHA-256
     alt same SHA-256 already in this workspace
+        API->>DB: audit document.duplicate_upload
         API-->>U: 202 {duplicate: true, document_id: existing}
     else new file
         API->>FS: store original (immutable, content-addressed)
-        API->>DB: INSERT document(QUEUED) + processing_job(queued, extract) [one txn]
+        API->>DB: INSERT document(QUEUED) + processing_job(queued, extract) + audit [one txn]
         API-->>U: 202 {status: QUEUED, document_id}
     end
 
+    Note over DB,EMB: Background processing
     loop poll
-        W->>DB: recover expired leases; UPDATE job SET running WHERE status='queued' (fair per firm)
+        W->>DB: recover expired leases · UPDATE job SET running WHERE status='queued' (fair per firm)
     end
     W->>DB: document.status = PROCESSING
     W->>FS: read original
@@ -28,6 +32,7 @@ sequenceDiagram
         W->>DB: FAILED (failed_stage=extraction, error_code=unreadable_pdf)
     else readable
         W->>OCR: pages without native text (rotation, deskew, contrast)
+        W->>FS: write viewer render per page (WebP q85, longest side ≤ 1500 px)
         W->>DB: pages, fields, line items, parties, warnings, chunks (stage extract done)
         W->>EMB: embed chunks (batches of 32, idempotent updates)
         alt transient error
@@ -38,13 +43,35 @@ sequenceDiagram
         end
     end
 
+    Note over U,DB: Dashboard and status (polled while documents are in progress)
+    U->>API: GET /api/firms/stats · /firms/documents · /firms/activity
+    API->>DB: accessible_client_ids(user): all firm clients for owner/admin, assigned ones otherwise
+    API->>DB: counts, trends and lists filtered by firm_id AND those clients (a client_id filter only narrows)
+    API-->>U: stat cards, recent uploads, job status, activity
+
+    Note over U,LLM: Chat
     U->>API: POST /api/clients/{cid}/chat {question}
-    API->>DB: cache lookup (firm, client, question, index_version, model, version)
+    API->>DB: cache lookup (firm, client, question, filter, index_version, model, writer, version)
     alt hit
         API-->>U: cached answer + citations (cache: hit)
     else miss
         API->>DB: READY chunks of this client only
         API->>API: BM25 + dense (RRF) → cross-encoder → sentence evidence → no-answer gate
-        API->>DB: store message + citations; cache put (if index_version unchanged)
+        opt LLM_PROVIDER=sarvam and evidence found
+            API->>LLM: question + cited evidence excerpts only
+            LLM-->>API: reworded answer
+            API->>API: keep it only if every citation is valid · otherwise keep the extractive answer
+        end
+        API->>DB: store message + citations · cache put (if index_version unchanged) · audit chat.asked
         API-->>U: answer with [n] citations → /documents/{id}?page=p&citation=c
     end
+
+    Note over U,FS: Evidence viewer
+    U->>API: GET /api/documents/{id}/pages/{p}/image (Bearer JWT)
+    API->>DB: document → client access check (404 for another firm)
+    alt page.webp exists
+        API->>FS: read WebP
+    else legacy page.png only
+        API->>FS: convert once to WebP, delete PNG
+    end
+    API-->>U: image/webp (private, max-age=3600) · bbox drawn over it from normalized coordinates
