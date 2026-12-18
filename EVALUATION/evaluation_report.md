@@ -1,6 +1,6 @@
 # Practice Desk — Evaluation Report
 
-_Run date: 2026-12-18. Environment: Windows 11, Python 3.12, CPU only, SQLite. Default pipeline: RapidOCR PP-OCRv5, bge-small embeddings, MiniLM cross-encoder, extractive answers (no LLM)._
+_Run date: 2026-12-18 (test suites re-run the same day after the final changes). Environment: Windows 11, Python 3.12, CPU only, SQLite. Default pipeline: RapidOCR PP-OCRv5, bge-small embeddings, MiniLM cross-encoder, extractive answers (no LLM). Live deployment: AWS EC2 (eu-west-1) with Supabase Postgres and the Sarvam LLM wording step; see §4._
 
 ## How these results were produced
 
@@ -9,6 +9,7 @@ Every result below comes from an actual run. Nothing in this report was typed in
 1. **Automated backend suite** (`backend/tests`, pytest). The tests drive the **real API** (FastAPI TestClient) and the **real worker pipeline** (`drain()`), using the supplied fixtures plus documents created inside the tests. The fixtures are uploaded through the normal upload endpoint. No extraction output or answer is pre-computed. Full transcript: [pytest_output.txt](pytest_output.txt). **Result: 40 passed, 0 failed (135.7 s).** The 11 tests added after the first evaluation cover the Sarvam LLM wording step (grounded rewrite, fallback on ungrounded or failed output), the firm-wide dashboard lists staying inside each user's client scope (`test_10c`), and older PNG page renders being converted to WebP.
 2. **Frontend unit tests** (Vitest). They cover the answer renderer, including injection safety. Transcript: [vitest_output.txt](vitest_output.txt). **Result: 2 passed.**
 3. **End-to-end smoke run.** All 15 fixtures were uploaded into four client workspaces through the API and processed by the worker. The production frontend build was then served by the API and checked over HTTP. The results are in §3.
+4. **Live deployment checks** on https://63-32-255-114.sslip.io after the final changes: HTTP timings measured with curl and every page opened in a headless browser. The results are in §4.
 
 Local paths in the transcripts are redacted to `<repo>` / `<venv>`.
 
@@ -40,6 +41,9 @@ Local paths in the transcripts are redacted to `<repo>` / `<venv>`.
 | `test_crashed_worker_lease_is_recovered` | A job whose worker "died" mid-run is re-queued when its lease expires (`lease_expired_requeued`) and finishes READY on attempt 2 | PASS |
 | `test_upload_validation` | Empty file gives `empty_file`; wrong type or disguised content gives `unsupported_type`; workspace PDF cap gives `workspace_pdf_limit` | PASS |
 | `test_citation_endpoint_rechecks_access` | The timber total answer reports 273,877.48 and the 75.00 mismatch. Its citation opens for the owner (200) and returns 404 to another firm | PASS |
+| `test_10c_firm_wide_lists_stay_in_scope` | The dashboard's firm-wide endpoints (stats, documents across workspaces, activity) return everything to the owner but only assigned workspaces to an accountant. Filtering by a `client_id` the accountant is not assigned to, or (for the owner) another firm's client, returns an empty list. Stats and activity follow the same scope | PASS |
+| `test_legacy_png_page_render_is_converted_to_webp` | A page rendered before the WebP change (stored as PNG) still loads, is served as `image/webp`, and is converted once on disk. New renders are WebP (`test_02` checks the content type) | PASS |
+| `test_llm.py` (9 cases) | Sarvam wording step with mocked HTTP: a rewrite with valid citations is used; output citing evidence that was not supplied, uncited, rate-limited (429), truncated or empty falls back to the extractive answer (5 cases); `<think>` tags are stripped and "Not found" is respected; no call is made without a key or evidence; the cache key includes the writer | PASS |
 | Frontend `AnswerText` | Bold values and clickable `[n]` citation chips. HTML and `<script>` in answer text are rendered as text, never as markup | PASS (2) |
 
 ## 2. Long-agreement behaviour (§10 of the brief)
@@ -86,7 +90,40 @@ Question wording below is paraphrased.
 - Chat returned the cited 14-day answer.
 - Page images were served with the Authorization header, and a token in the query string was **rejected (401)**.
 
-## 4. Calibration notes
+## 4. Live deployment checks
+
+Measured on the live site after the final deploy.
+
+**Page images (WebP).** Page renders are stored as WebP at quality 85 instead of PNG.
+
+| Page | PNG | WebP | PSNR |
+|---|---|---|---|
+| Live invoice page (served by the demo) | 331 KB | 95 KB | — |
+| `03_scanned_invoice.png` | 139 KB | 37 KB | 46.0 dB |
+| `01_text_invoice.pdf` | 139 KB | 32 KB | 46.4 dB |
+| `01_steel_distributor_invoice.pdf` | 479 KB | 113 KB | 42.7 dB |
+
+- A side-by-side crop of the busiest page at 2× zoom showed no visible difference.
+- The live page image returned `200 image/webp` in about 1.1 s.
+- The extraction page showed its image within the 8 s capture wait. Before the change it needed about 20 s on the same connection.
+
+**API timings.**
+
+| Endpoint | Time |
+|---|---|
+| Firm stats | 1.3 s |
+| Firm-wide documents | 0.72 s |
+| Document extraction | 0.84 s |
+
+**UI.** Every page was opened in a headless browser, in light and dark mode, with no browser errors:
+- dashboard, documents, processing jobs, AI assistant, reports, team, activity, help, settings and appearance;
+- the notifications popover;
+- workspace list, workspace overview, library, upload, processing and chat;
+- extraction viewer, page viewer and sign-in.
+
+**Demo seed.** After a redeploy and restart, no new duplicate-upload events were logged: files already present (same SHA-256) are skipped.
+
+## 5. Calibration notes
 
 The thresholds were chosen on the fixtures and then checked against questions written in the tests that are not in the fixtures.
 
@@ -95,9 +132,10 @@ The thresholds were chosen on the fixtures and then checked against questions wr
 - **Vocabulary coverage.** At least 34% of the question's content terms must occur in the workspace.
 - **Supplier questions.** Documents are matched on how much of their line items and headings match the subject. This avoids answering "steel" from a footwear invoice that lists "steel-toe" boots.
 
-## 5. Known limitations
+## 6. Known limitations
 
 - Handwriting in black ink that OCR cannot read is flagged as an *unread mark* with a bbox, but it is not labelled as handwriting (pen-ink labelling keys on colour).
 - Question routing uses patterns over general accounting language. Unusual phrasings fall back to clause search, which still cites evidence or answers "not found".
 - The optional LLM wording step (`LLM_PROVIDER=sarvam` or `anthropic`) was **not used** for the results above: they are from the extractive engine. The Sarvam path has offline tests (mocked HTTP) for valid citations, invalid or missing citations, rate limits, truncation and the not-found sentence. A live check against `sarvam-105b` (2026-12-18) returned reworded answers that kept every citation valid: the Schedule C 14-day answer with the §1.2 override, and the Meridian manufacturer with its own GSTIN. The no-answer question stayed "Not found", and a repeat question was a cache hit.
-- The Docker image was **not built** on the evaluation machine because Docker is not installed there. The entrypoint steps (migration, idempotent seed, model warm-up, serving the SPA) were run and verified individually.
+- The Docker image was **not built** on the development machine, because Docker is not installed there. It is built and run with Docker Compose on the AWS host that serves the live demo, from the same Dockerfile.
+- Page images can still take a few seconds on slow connections to the Ireland host, even at WebP sizes; the server itself responds in about 1 s.
