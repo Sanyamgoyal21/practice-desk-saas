@@ -97,7 +97,7 @@ def test_02_scanned_invoice(processed, api):
     assert "total_mismatch" in codes and "handwritten_note" in codes
     # The page image renders for the viewer.
     r = api.get(page["image_url"], headers=f.owner)
-    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
 
 
 # ---------------------------------------------------------------- Test 3
@@ -234,3 +234,21 @@ def test_upload_validation(api):
         assert f.upload(cid, SCANNED_PNG)[0]["accepted"]  # images do not count toward the PDF limit
     finally:
         s.max_pdfs_per_client = old
+
+
+def test_legacy_png_page_render_is_converted_to_webp(processed, api):
+    """Pages rendered before the WebP switch were saved as PNG; they still load, and are converted once."""
+    import cv2
+
+    from app.config import get_settings
+
+    f, clients = processed
+    doc = _doc(api, f, clients["04"], "03_scanned_invoice.png")
+    base = get_settings().pages_dir / doc["id"]
+    webp = base / "1.webp"
+    png = base / "1.png"
+    cv2.imwrite(str(png), cv2.imread(str(webp)))
+    webp.unlink()
+    r = api.get(f"/api/documents/{doc['id']}/pages/1/image", headers=f.owner)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+    assert webp.is_file() and not png.exists()

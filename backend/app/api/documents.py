@@ -230,10 +230,36 @@ def page_image(document_id: str, page: int, ctx: AuthContext = Depends(get_auth)
     p = db.scalar(select(DocumentPage).where(DocumentPage.document_id == doc.id, DocumentPage.page_number == page))
     # The file location is derived from this server's DATA_DIR, never from the stored absolute path, so renders
     # stay reachable after a move to another host or data volume (and no path from the DB is ever served).
-    path = get_settings().pages_dir / doc.id / f"{page}.png"
-    if p is None or not p.image_path or not path.is_file():
+    base = get_settings().pages_dir / doc.id
+    if p is None or not p.image_path:
         raise HTTPException(404, "Page image not available")
-    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    path = _webp_page(base / f"{page}.webp", base / f"{page}.png")
+    if path is None:
+        raise HTTPException(404, "Page image not available")
+    media = "image/webp" if path.suffix == ".webp" else "image/png"
+    return FileResponse(path, media_type=media, headers={"Cache-Control": "private, max-age=3600"})
+
+
+def _webp_page(webp: Path, legacy_png: Path) -> Path | None:
+    """Page renders are stored as WebP. Pages rendered before that change are PNG: convert one once, on first view."""
+    if webp.is_file():
+        return webp
+    if not legacy_png.is_file():
+        return None
+    try:
+        import cv2
+
+        from ..pipeline.reader import VIEW_WEBP_QUALITY
+
+        img = cv2.imread(str(legacy_png), cv2.IMREAD_COLOR)
+        tmp = webp.with_suffix(".tmp.webp")
+        if img is not None and cv2.imwrite(str(tmp), img, [cv2.IMWRITE_WEBP_QUALITY, VIEW_WEBP_QUALITY]):
+            tmp.replace(webp)
+            legacy_png.unlink(missing_ok=True)
+            return webp
+    except Exception:  # noqa: BLE001 - a failed conversion still serves the original render
+        pass
+    return legacy_png
 
 
 @router.get("/documents/{document_id}/original")

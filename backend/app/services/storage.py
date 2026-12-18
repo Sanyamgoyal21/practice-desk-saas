@@ -50,4 +50,4 @@ def get_storage() -> LocalStorage:
 def page_image_path(document_id: str, page_number: int) -> Path:
     d = get_settings().pages_dir / document_id
     d.mkdir(parents=True, exist_ok=True)
-    return d / f"{page_number}.png"
+    return d / f"{page_number}.webp"

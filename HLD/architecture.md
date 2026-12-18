@@ -67,7 +67,7 @@ flowchart LR
 
 **File storage.**
 - Originals are stored under a server-derived key (`firm/client/sha256`) and never modified. They are removed only when an admin deletes the document.
-- Page renders (PNG) are produced for OCR, for the extraction viewer and for citation highlighting.
+- Page renders (WebP, quality 85) are produced for OCR, for the extraction viewer and for citation highlighting.
 
 **Models (local, baked into the image).**
 - RapidOCR (PP-OCRv5) for scans and handwriting.
