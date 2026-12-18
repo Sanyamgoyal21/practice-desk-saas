@@ -33,7 +33,7 @@ from ..models import DocStatus, Document, DocumentChunk, DocumentParty, Extracte
 from .search import STOP, Hit, get_reranker, load_workspace_index, search, stem, tokenize
 
 NOT_FOUND = "Not found in the indexed documents."
-ANSWER_VERSION = "a11"  # part of the cache key: bump whenever answer logic changes
+ANSWER_VERSION = "a12"  # part of the cache key: bump whenever answer logic changes
 
 # Cross-encoder (ms-marco MiniLM) logit thresholds, calibrated on the evaluation questions
 # (see EVALUATION/evaluation_report.md). Lexical fallback scores live on a different scale.
@@ -401,11 +401,26 @@ def _field_evidence(doc: Document, f) -> Evidence:
                     _short(f"{label}: {f.value if f.value is not None else 'not stated'}", 400), None, None)
 
 
-def answer_field_question(db: Session, firm_id: str, client_id: str, question: str, intent: tuple,
-                          document_ids: list[str] | None) -> Answer | None:
+RECENCY_NOUN = r"(?:invoices?|bills?|credit\s+notes?|debit\s+notes?|documents?|uploads?|files?|ones?)"
+NEWEST_Q = re.compile(r"\b(?:most\s+recent(?:ly)?|latest|newest|last|recent)\s+(?:uploaded\s+)?" + RECENCY_NOUN + r"\b|"
+                      r"\b(?:most\s+recently|last)\s+uploaded\b", re.I)
+OLDEST_Q = re.compile(r"\b(?:oldest|earliest|first)\s+(?:uploaded\s+)?" + RECENCY_NOUN + r"\b|\bfirst\s+uploaded\b", re.I)
+BY_UPLOAD_Q = re.compile(r"\buploa\w*", re.I)
+SELECTOR_WORDS = set("""most recent recently latest newest last oldest earliest first upload uploaded uploads file files one ones
+summarise summarize summary summarised summarized overview outline key details detail points facts tell me about describe brief
+briefly give provide please quick short""".split())
+
+
+def _iso_date(v: Any) -> str | None:
+    m = re.match(r"^\s*(\d{4}-\d{2}-\d{2})", str(v or ""))
+    return m.group(1) if m else None
+
+
+def _select_transaction_docs(db: Session, firm_id: str, client_id: str, question: str, document_ids: list[str] | None):
+    """Pick the invoice-like documents a question is about: by printed id, by "most recent / oldest", or by subject words.
+    Returns (docs, fields, items, matched ids, note on how they were chosen) or None when nothing fits."""
     from ..models import ExtractedField
 
-    name, field_names = intent
     docs, parties, items = _doc_profiles(db, firm_id, client_id, document_ids)
     docs = {k: d for k, d in docs.items() if d.doc_type in TRANSACTION_TYPES}
     for dtype, rx in DOC_TYPE_Q:
@@ -418,7 +433,28 @@ def answer_field_question(db: Session, firm_id: str, client_id: str, question: s
     for f in db.scalars(select(ExtractedField).where(ExtractedField.document_id.in_(list(docs)))):
         fields[f.document_id][f.name] = f
     q_ids = {t.upper() for t in ID_TOKEN.findall(question)}
-    subject = {t for t in tokenize(question) if t not in {stem(w) for w in FIELD_WORDS} and t not in STOP and len(t) > 1}
+    ignore = {stem(w) for w in FIELD_WORDS | SELECTOR_WORDS}
+    subject = {t for t in tokenize(question) if t not in ignore and t not in STOP and len(t) > 1}
+
+    newest, oldest = bool(NEWEST_Q.search(question)), bool(OLDEST_Q.search(question))
+    if (newest or oldest) and not q_ids and not subject:
+        # Order by the printed invoice date; documents without one, and ties, fall back to upload time.
+        by_upload = bool(BY_UPLOAD_Q.search(question))
+        def key(did: str):
+            d = docs[did]
+            printed = None if by_upload else _iso_date(fields[did].get("invoice_date").value if "invoice_date" in fields[did] else None)
+            return (printed or d.created_at.date().isoformat(), d.created_at)
+        order = sorted(docs, key=key, reverse=newest)
+        pick = order[0]
+        printed = _iso_date(fields[pick]["invoice_date"].value) if "invoice_date" in fields[pick] else None
+        word = "Most recent" if newest else "Oldest"
+        if by_upload or not printed:
+            note = f"{word} by upload time: **{docs[pick].filename}**."
+        else:
+            same = sum(1 for did in docs if key(did)[0] == printed)
+            note = f"{word} by printed invoice date ({printed}): **{docs[pick].filename}**." + (
+                f" {same} documents share that date, so the {'latest' if newest else 'earliest'} upload among them was used." if same > 1 else "")
+        return docs, fields, items, [pick], note
 
     scored = []
     for did, d in docs.items():
@@ -447,6 +483,18 @@ def answer_field_question(db: Session, firm_id: str, client_id: str, question: s
     if best < 0.3 or (not subject and not q_ids and len(scored) > 6):
         return None
     matched = [did for sc, did in scored if sc >= max(0.5 * best, 0.3)][:6]
+    return docs, fields, items, matched, ""
+
+
+def answer_field_question(db: Session, firm_id: str, client_id: str, question: str, intent: tuple,
+                          document_ids: list[str] | None) -> Answer | None:
+    from ..models import ExtractedField
+
+    name, field_names = intent
+    sel = _select_transaction_docs(db, firm_id, client_id, question, document_ids)
+    if sel is None:
+        return None
+    docs, fields, items, matched, chosen_note = sel
 
     evidence: list[Evidence] = []
 
@@ -519,8 +567,94 @@ def answer_field_question(db: Session, firm_id: str, client_id: str, question: s
         return Answer(NOT_FOUND + " The matching document(s) do not state it: " + ", ".join(f"**{docs[d].filename}**" for d in matched)
                       + ".", "not_found", evidence, {"path": "fields", "intent": name, "matched_documents": matched})
     intro = "From the extracted invoice fields:" if len(matched) == 1 else f"From the extracted invoice fields ({len(matched)} documents match):"
+    if chosen_note:
+        intro = chosen_note + " " + intro
     return Answer(intro + "\n\n" + "\n\n".join(blocks), "answered", evidence,
                   {"path": "fields", "intent": name, "matched_documents": matched})
+
+
+# ------------------------------------------------------------------ invoice summaries
+SUMMARY_Q = re.compile(r"\b(summar\w*|overview|outline|key\s+(?:details|points|facts|information)|tell\s+me\s+about|describe|"
+                       r"brief(?:ly)?\s+(?:on|about)|what(?:'s|\s+is)\s+in)\b", re.I)
+SUMMARY_FIELDS = [("invoice_number", "Number"), ("credit_note_number", "Credit note number"), ("invoice_date", "Date"),
+                  ("currency", "Currency"), ("displayed_subtotal", "Subtotal"), ("tax", "Tax"), ("displayed_total", "Total")]
+
+
+def answer_summary_question(db: Session, firm_id: str, client_id: str, question: str,
+                            document_ids: list[str] | None) -> Answer | None:
+    """Summarise invoice-like documents from their extracted, page-referenced fields. Every stated fact is cited;
+    nothing is generated beyond what extraction found."""
+    import json
+
+    if not SUMMARY_Q.search(question):
+        return None
+    sel = _select_transaction_docs(db, firm_id, client_id, question, document_ids)
+    if sel is None:
+        return None
+    docs, fields, items, matched, chosen_note = sel
+    evidence: list[Evidence] = []
+
+    def cite(ev: Evidence) -> int:
+        for i, e in enumerate(evidence):
+            if e.document_id == ev.document_id and e.page == ev.page and e.quote == ev.quote:
+                return i + 1
+        evidence.append(ev)
+        return len(evidence)
+
+    parties: dict[str, list[DocumentParty]] = defaultdict(list)
+    for pt in db.scalars(select(DocumentParty).where(DocumentParty.document_id.in_(matched))):
+        parties[pt.document_id].append(pt)
+    warns: dict[str, list[ExtractionWarning]] = defaultdict(list)
+    for w in db.scalars(select(ExtractionWarning).where(ExtractionWarning.document_id.in_(matched))):
+        warns[w.document_id].append(w)
+
+    blocks = []
+    for did in matched:
+        d, fs = docs[did], fields.get(did, {})
+        kind = (d.doc_type or "document").replace("_", " ")
+        lines = []
+        for role in ("seller", "bill_to", "ship_to", "manufacturer"):
+            pt = next((x for x in parties.get(did, []) if x.role == role and x.name), None)
+            if pt is not None:
+                lines.append(f"- {ROLE_LABEL.get(role, role).capitalize()}: **{pt.name}**"
+                             + (f" (GSTIN {pt.gstin})" if pt.gstin else "") + f" [{cite(_party_evidence(d, pt))}]")
+        for key, label in SUMMARY_FIELDS:
+            f = fs.get(key)
+            if f is not None and f.value not in (None, ""):
+                lines.append(f"- {label}: **{f.value}** [{cite(_field_evidence(d, f))}]")
+        its = items.get(did, [])
+        if its:
+            first = min(its, key=lambda it: it.row_index)
+            ev = Evidence(d.id, d.filename, first.page_number, first.bbox, _short(first.description or "first line item"),
+                          "line items", "", None, None)
+            pages = sorted({it.page_number for it in its if it.page_number})
+            lines.append(f"- Line items: {len(its)}" + (f" on page(s) {', '.join(map(str, pages))}" if pages else "") + f" [{cite(ev)}]")
+        recon = {}
+        if fs.get("summary") is not None and fs["summary"].value:
+            try:
+                recon = json.loads(fs["summary"].value)
+            except ValueError:
+                recon = {}
+        for chk in recon.get("checks", []):
+            if not chk.get("ok"):
+                lines.append(f"- Reconciliation: {chk['check'].replace('_', ' ')} — computed {chk['computed']:,.2f} vs displayed "
+                             f"{chk['displayed']:,.2f} (difference {chk['difference']:,.2f}); reported, not corrected.")
+        if recon.get("status") == "match":
+            lines.append("- Reconciliation: line items, subtotal and total agree.")
+        review = [w for w in warns.get(did, []) if w.severity in ("review", "error")]
+        if review:
+            codes = sorted({w.code.replace("_", " ") for w in review})
+            w0 = review[0]
+            ev = Evidence(d.id, d.filename, w0.page_number or 1, w0.bbox, _short(w0.anchor_text or w0.message), "warning", "", None, None)
+            lines.append(f"- Needs review: {len(review)} warning(s) ({', '.join(codes)}) [{cite(ev)}]")
+        if not lines:
+            lines.append("- No fields could be extracted from this document.")
+        blocks.append(f"**{d.filename}** ({kind}, {d.page_count or '?'} page{'s' if (d.page_count or 0) != 1 else ''})\n" + "\n".join(lines))
+    if not evidence:
+        return Answer(NOT_FOUND, "not_found", [], {"path": "summary", "matched_documents": matched})
+    intro = (chosen_note + " " if chosen_note else "") + ("Summary from the extracted fields:" if len(matched) == 1
+                                                          else f"Summary from the extracted fields ({len(matched)} documents):")
+    return Answer(intro + "\n\n" + "\n\n".join(blocks), "answered", evidence, {"path": "summary", "matched_documents": matched})
 
 
 # ------------------------------------------------------------------ generic extractive QA
@@ -744,6 +878,9 @@ def answer_question(db: Session, firm_id: str, client_id: str, question: str,
         ans = answer_role_question(db, firm_id, client_id, question, roles, document_ids)
         if ans is not None:
             return ans, [], {}
+    ans = answer_summary_question(db, firm_id, client_id, question, document_ids)
+    if ans is not None:
+        return ans, [], {}
     intent = detect_field_intent(question)
     if intent:
         ans = answer_field_question(db, firm_id, client_id, question, intent, document_ids)

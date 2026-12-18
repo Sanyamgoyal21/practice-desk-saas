@@ -180,3 +180,37 @@ def test_citation_endpoint_rechecks_access(processed, api):
     assert api.get(f"/api/citations/{cit['id']}", headers=f.owner).status_code == 200
     other = Firm(api)
     assert api.get(f"/api/citations/{cit['id']}", headers=other.owner).status_code == 404
+
+
+def test_14_summary_and_most_recent_invoice(processed, api):
+    """'Summarise the most recent invoice' picks the invoice with the latest printed date (upload time breaks ties)
+    and lists only extracted, cited facts. The expected document is worked out from the extraction API, not hardcoded."""
+    f, clients = processed
+    lab = clients["04"]
+    docs = [d for d in f.documents(lab) if d["status"] == "READY" and d["doc_type"] == "invoice"]
+    assert len(docs) >= 2
+
+    def fields(doc_id):
+        ex = api.get(f"/api/documents/{doc_id}/extraction", headers=f.owner).json()
+        return {x["name"]: x["value"] for x in ex["fields"]}
+
+    info = {d["id"]: (fields(d["id"]), d) for d in docs}
+    newest = max(info, key=lambda k: ((info[k][0].get("invoice_date") or "")[:10] or info[k][1]["created_at"][:10], info[k][1]["created_at"]))
+    nf, nd = info[newest]
+
+    m = f.ask(lab, "Summarise the most recent invoice")["message"]
+    assert m["meta"]["status"] == "answered" and m["meta"]["path"] == "summary"
+    assert m["content"].startswith("Most recent")
+    assert nd["filename"] in m["content"]
+    for key in ("invoice_number", "displayed_total"):
+        if nf.get(key):
+            assert str(nf[key]) in m["content"]
+    assert m["citations"] and all(c["document_id"] == newest for c in m["citations"])
+
+    # The same selector works for a single field.
+    t = f.ask(lab, "What is the total of the latest invoice?")["message"]
+    assert t["meta"]["status"] == "answered" and nd["filename"] in t["content"]
+
+    # A summary request in a workspace with no invoices goes to clause search instead of inventing an invoice summary.
+    c = f.ask(clients["03_Cedar_Fulfilment"], "Summarise the most recent invoice")["message"]
+    assert c["meta"]["path"] != "summary"
