@@ -3,6 +3,7 @@
 services:
   api:
     build: ../..
+    image: practice-desk:latest
     restart: unless-stopped
     env_file: /opt/practice-desk/.env
     environment:
@@ -15,7 +16,8 @@ services:
     expose: ["8000"]
 
   worker:
-    build: ../..
+    image: practice-desk:latest     # same image as api (built once)
+    pull_policy: never
     restart: unless-stopped
     env_file: /opt/practice-desk/.env
     environment:
