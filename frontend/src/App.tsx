@@ -5,6 +5,7 @@ import { Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { ProfilePage, SettingsPage } from "./pages/AccountPages";
 import { LoginPage, OnboardingPage, RegisterPage } from "./pages/AuthPages";
+import { LandingPage } from "./pages/LandingPage";
 import { ChatPage, CitationPage } from "./pages/ChatPages";
 import { ExtractionPage, LibraryPage, ProcessingPage, UploadPage, ViewerPage } from "./pages/DocumentPages";
 import { ClientMembersPage, ClientOverviewPage, ClientsPage, DashboardPage } from "./pages/WorkspacePages";
@@ -13,7 +14,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { ready, user, firm } = useAuth();
   const loc = useLocation();
   if (!ready) return <Spinner label="Restoring session" />;
-  if (!user) return <Navigate to="/login" state={{ from: loc }} replace />;
+  // Logged-out visitors at the root see the public landing page; deep links go to sign-in.
+  if (!user) return loc.pathname === "/" ? <Navigate to="/welcome" replace /> : <Navigate to="/login" state={{ from: loc }} replace />;
   if (!firm && loc.pathname !== "/onboarding") return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
 }
@@ -24,6 +26,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={ready && user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/welcome" element={<LandingPage />} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
