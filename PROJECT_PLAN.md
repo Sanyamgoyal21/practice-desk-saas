@@ -11,7 +11,7 @@ hybrid retrieval → evidence-backed chat with navigable citations.
 |---|---|---|
 | API | FastAPI + Pydantic + SQLAlchemy 2 + Alembic | Typed contracts, OpenAPI for free, mature ORM/migrations |
 | Database | PostgreSQL (Docker/prod; Supabase for the live demo), SQLite (local dev + tests) | Same models/migrations; tests need no external services. Supabase pooler URLs are accepted as-is (`DATABASE_URL` for the app, `DIRECT_URL` for migrations) |
-| Job queue | **DB-backed durable queue** (`processing_jobs`, lease + attempts + backoff) instead of Celery/Redis | Job state *is* the queue — no dual-write between broker and DB, survives restarts, per-firm fair scheduling is a SQL query, one fewer service on free tier. Redis/Celery swap documented in HLD. |
+| Job queue | **DB-backed durable queue** (`processing_jobs`, lease + attempts + backoff) instead of Celery/Redis | Job state *is* the queue — no dual-write between broker and DB, survives restarts, per-firm fair scheduling is a SQL query, one fewer service on free tier. |
 | OCR | RapidOCR (PP-OCRv5 det + English rec, ONNX, CPU) behind an `OcrProvider` interface | pip-installable (no system Tesseract), gives line boxes + confidence, reads the fixture handwriting |
 | Native PDF | PyMuPDF spans (text + bbox + font) | Exact coordinates for provenance; fast |
 | Layout | One layout analyser over "segments" (native spans or OCR lines): rows → tables → column panels → paragraphs | Same structure-preserving logic for clean text, dense tables and scans |
