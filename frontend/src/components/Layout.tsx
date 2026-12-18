@@ -11,13 +11,14 @@ import { ACTION_LABEL, activityIcon, activitySubject, actorLabel, fmtShort, TONE
 import { isAdmin, isStaff, useAuth } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 import { cn } from "./ui";
+import ubiLogo from "../assets/ubi-logo.png";
 
+/** The UBI logo on a white chip, so it stays legible on light, dark and brand-coloured backgrounds. */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
-  const box = size === "lg" ? "h-10 w-10 rounded-xl" : "h-8 w-8 rounded-lg";
   return (
-    <div className={cn("grid shrink-0 place-items-center bg-brand text-on-brand shadow-sm", box)}>
-      <FileText className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} strokeWidth={2.4} />
-    </div>
+    <span className={cn("inline-flex shrink-0 items-center rounded-lg bg-white px-1.5 shadow-sm ring-1 ring-black/5", size === "lg" ? "h-10" : "h-8")}>
+      <img src={ubiLogo} alt="UBI" className={size === "lg" ? "h-7 w-auto" : "h-6 w-auto"} draggable={false} />
+    </span>
   );
 }
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Session } from "../api/types";
-import { FileText, Quote, ScanText, ShieldCheck } from "lucide-react";
+import { Quote, ScanText, ShieldCheck } from "lucide-react";
 import { Logo } from "../components/Layout";
 import { Button, ErrorNote, Input, Label } from "../components/ui";
 import { useAuth } from "../lib/auth";
@@ -21,7 +21,7 @@ function Shell({ title, sub, children, foot }: { title: string; sub: string; chi
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-white/5" aria-hidden="true" />
         <Link to="/welcome" className="relative flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><FileText className="h-5 w-5" strokeWidth={2.4} /></span>
+          <Logo size="lg" />
           <span className="text-xl font-bold">Practice Desk</span>
         </Link>
         <div className="relative mt-auto max-w-md">
@@ -44,6 +44,9 @@ function Shell({ title, sub, children, foot }: { title: string; sub: string; chi
           <p className="mb-7 mt-1.5 text-[15px] text-muted">{sub}</p>
           {children}
           <p className="mt-6 text-center text-sm text-muted">{foot}</p>
+          <p className="mt-6 rounded-xl bg-stone-100 px-3.5 py-2.5 text-center text-xs leading-relaxed text-muted">
+            Practice Desk is a demo built for the UBI SDE take-home. It is not an official UBI service — do not enter real UBI or banking credentials.
+          </p>
         </div>
       </main>
     </div>

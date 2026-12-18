@@ -483,7 +483,7 @@ export function LandingPage() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-xs text-muted">
           <span>© {new Date().getFullYear()} Practice Desk</span>
-          <span>The sample invoice and dashboard preview on this page are fictional demo data.</span>
+          <span>Demo built for the UBI SDE take-home — not an official UBI service. The sample invoice and dashboard preview are fictional demo data.</span>
         </div>
       </footer>
     </div>
