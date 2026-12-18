@@ -87,6 +87,8 @@ def main() -> None:
                     u = User(email=email, full_name=name, password_hash=pw_hash)
                     db.add(u)
                     db.flush()
+                else:
+                    u.password_hash = pw_hash  # demo accounts follow DEMO_PASSWORD, so rotating it takes effect
                 if not db.scalar(select(FirmMembership).where(FirmMembership.firm_id == firm.id, FirmMembership.user_id == u.id)):
                     db.add(FirmMembership(firm_id=firm.id, user_id=u.id, role=role))
                 for cname in assigned:
