@@ -228,9 +228,12 @@ def export_client(client_id: str, format: str = Query("json", pattern="^(json|cs
 def page_image(document_id: str, page: int, ctx: AuthContext = Depends(get_auth), db: Session = Depends(get_db)):
     doc = get_document_or_404(db, ctx, document_id)
     p = db.scalar(select(DocumentPage).where(DocumentPage.document_id == doc.id, DocumentPage.page_number == page))
-    if p is None or not p.image_path or not Path(p.image_path).exists():
+    # The file location is derived from this server's DATA_DIR, never from the stored absolute path, so renders
+    # stay reachable after a move to another host or data volume (and no path from the DB is ever served).
+    path = get_settings().pages_dir / doc.id / f"{page}.png"
+    if p is None or not p.image_path or not path.is_file():
         raise HTTPException(404, "Page image not available")
-    return FileResponse(p.image_path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/documents/{document_id}/original")
