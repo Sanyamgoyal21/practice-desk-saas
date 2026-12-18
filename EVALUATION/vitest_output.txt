@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 <repo>/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:51:50
+   Duration  10.20s (environment 71%, setup 10%, import 9%, tests 7%, transform 2%, worker 1%)
+

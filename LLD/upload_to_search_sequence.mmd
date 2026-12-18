@@ -1,0 +1,50 @@
+sequenceDiagram
+    autonumber
+    actor U as Accountant (browser)
+    participant API as API (FastAPI)
+    participant FS as File storage
+    participant DB as PostgreSQL
+    participant W as Worker
+    participant OCR as RapidOCR
+    participant EMB as Embedder
+
+    U->>API: POST /api/clients/{cid}/documents (files[], Bearer JWT)
+    API->>DB: membership check (firm from JWT, client assignment)
+    API->>API: validate size, magic bytes, pages, 50-PDF cap; SHA-256
+    alt same SHA-256 already in this workspace
+        API-->>U: 202 {duplicate: true, document_id: existing}
+    else new file
+        API->>FS: store original (immutable, content-addressed)
+        API->>DB: INSERT document(QUEUED) + processing_job(queued, extract) [one txn]
+        API-->>U: 202 {status: QUEUED, document_id}
+    end
+
+    loop poll
+        W->>DB: recover expired leases; UPDATE job SET running WHERE status='queued' (fair per firm)
+    end
+    W->>DB: document.status = PROCESSING
+    W->>FS: read original
+    alt unreadable / corrupted
+        W->>DB: FAILED (failed_stage=extraction, error_code=unreadable_pdf)
+    else readable
+        W->>OCR: pages without native text (rotation, deskew, contrast)
+        W->>DB: pages, fields, line items, parties, warnings, chunks (stage extract done)
+        W->>EMB: embed chunks (batches of 32, idempotent updates)
+        alt transient error
+            W->>DB: queued again with backoff (retry_scheduled) … FAILED after max attempts
+        else ok
+            W->>DB: READY + clients.index_version += 1 [atomic publish]
+            W->>DB: delete client cache rows
+        end
+    end
+
+    U->>API: POST /api/clients/{cid}/chat {question}
+    API->>DB: cache lookup (firm, client, question, index_version, model, version)
+    alt hit
+        API-->>U: cached answer + citations (cache: hit)
+    else miss
+        API->>DB: READY chunks of this client only
+        API->>API: BM25 + dense (RRF) → cross-encoder → sentence evidence → no-answer gate
+        API->>DB: store message + citations; cache put (if index_version unchanged)
+        API-->>U: answer with [n] citations → /documents/{id}?page=p&citation=c
+    end

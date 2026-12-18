@@ -1,0 +1,48 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
+rootdir: <repo>\backend
+plugins: anyio-4.16.0, huggingface_hub-2.8.0
+collecting ... collected 29 items
+
+tests/test_chat.py::test_04_long_agreement_clause_retrieval PASSED       [  3%]
+tests/test_chat.py::test_04b_notice_does_not_amend_agreement PASSED      [  6%]
+tests/test_chat.py::test_04c_search_returns_clause_level_hits PASSED     [ 10%]
+tests/test_chat.py::test_05_no_answer PASSED                             [ 13%]
+tests/test_chat.py::test_11_workspace_specific_answers PASSED            [ 17%]
+tests/test_chat.py::test_11b_conversation_is_fresh_per_client PASSED     [ 20%]
+tests/test_chat.py::test_12_background_processing PASSED                 [ 24%]
+tests/test_chat.py::test_13_repeat_query_cache_and_invalidation PASSED   [ 27%]
+tests/test_chat.py::test_13b_search_cache_scoped_and_bounded PASSED      [ 31%]
+tests/test_chat.py::test_citation_endpoint_rechecks_access PASSED        [ 34%]
+tests/test_processing.py::test_01_selectable_text_invoice PASSED         [ 37%]
+tests/test_processing.py::test_01b_multi_page_native_invoice_reconciles PASSED [ 41%]
+tests/test_processing.py::test_02_scanned_invoice PASSED                 [ 44%]
+tests/test_processing.py::test_03_handwritten_timber_invoice PASSED      [ 48%]
+tests/test_processing.py::test_06_duplicate_upload PASSED                [ 51%]
+tests/test_processing.py::test_07_corrupted_pdf PASSED                   [ 55%]
+tests/test_processing.py::test_08_transient_failure_auto_retry_no_duplicates PASSED [ 58%]
+tests/test_processing.py::test_08b_failed_indexing_then_manual_retry PASSED [ 62%]
+tests/test_processing.py::test_08c_permanent_extraction_failure_is_reported PASSED [ 65%]
+tests/test_processing.py::test_08d_fault_simulation_requires_admin PASSED [ 68%]
+tests/test_processing.py::test_upload_validation PASSED                  [ 72%]
+tests/test_queue.py::test_status_transitions_and_fairness PASSED         [ 75%]
+tests/test_queue.py::test_crashed_worker_lease_is_recovered PASSED       [ 79%]
+tests/test_tenancy.py::test_09_cross_firm_isolation PASSED               [ 82%]
+tests/test_tenancy.py::test_09b_signup_never_joins_existing_firm PASSED  [ 86%]
+tests/test_tenancy.py::test_09c_invitation_bound_to_email PASSED         [ 89%]
+tests/test_tenancy.py::test_09d_forged_or_foreign_tokens_rejected PASSED [ 93%]
+tests/test_tenancy.py::test_10_client_level_access PASSED                [ 96%]
+tests/test_tenancy.py::test_10b_conversations_are_private_and_client_scoped PASSED [100%]
+
+============================ slowest 10 durations =============================
+89.27s setup    tests/test_chat.py::test_04_long_agreement_clause_retrieval
+10.29s call     tests/test_queue.py::test_status_transitions_and_fairness
+7.87s call     tests/test_chat.py::test_05_no_answer
+4.33s call     tests/test_processing.py::test_08b_failed_indexing_then_manual_retry
+3.60s call     tests/test_chat.py::test_13_repeat_query_cache_and_invalidation
+3.27s call     tests/test_chat.py::test_11b_conversation_is_fresh_per_client
+2.92s call     tests/test_chat.py::test_12_background_processing
+2.37s call     tests/test_chat.py::test_04_long_agreement_clause_retrieval
+2.32s call     tests/test_chat.py::test_13b_search_cache_scoped_and_bounded
+2.26s call     tests/test_processing.py::test_08_transient_failure_auto_retry_no_duplicates
+======================= 29 passed in 140.58s (0:02:20) ========================
