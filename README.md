@@ -53,7 +53,7 @@ python -c "from app.migrate import upgrade_db; upgrade_db()"
 python -m scripts.seed_demo   # optional demo tenants; reads DEMO_PASSWORD from the env or .env (processes fixtures, ~4 min)
 uvicorn app.main:app --reload --port 8000          # API
 python -m app.worker                               # worker (separate terminal), or RUN_WORKER_IN_API=true
-pytest -q                                          # 40 tests, ~2–3 min (runs the real pipeline)
+pytest -q                                          # 43 tests, ~2–3 min (runs the real pipeline)
 ```
 
 Settings are read from the repo-root `.env` (shared with Docker) and then `backend/.env`. On Windows, set `DATA_DIR` to a short path outside synced folders (e.g. `C:/Users/<you>/AppData/Local/practice-desk-data`), because the stored file names can exceed the 260-character path limit in deep folders.
@@ -134,6 +134,7 @@ Documents are uploaded through the normal intake service and processed by the re
 - Clause-level citations that open the page with the region highlighted, or the original file.
 - Conflicting values are listed side by side, never merged.
 - Precedence and override clauses are resolved, and statements in other documents that amend (or explicitly do not amend) a point are surfaced.
+- Invoice summaries and "most recent / oldest invoice" questions, answered from extracted fields with a citation for every fact.
 - Repeat-query cache scoped by firm and client, with TTL, a size bound and invalidation on every index change.
 
 ## Tools, models and APIs used (disclosure)
@@ -146,7 +147,7 @@ Documents are uploaded through the normal intake service and processed by the re
 | PDF | PyMuPDF, pdfplumber; OpenCV and Pillow for image preprocessing |
 | Backend | FastAPI, SQLAlchemy 2, Alembic, Pydantic, PyJWT, argon2-cffi, PostgreSQL / SQLite |
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, TanStack Query, React Router, lucide-react, Vitest |
-| Optional LLM | **Sarvam AI** chat completions (`sarvam-105b`, `LLM_PROVIDER=sarvam`) or Anthropic (`claude-opus-5-5`, `LLM_PROVIDER=anthropic`). Off when `LLM_PROVIDER=extractive`. When enabled, the LLM only rewords the answer from the already-selected, cited evidence: citations are validated, and any error, truncation or ungrounded output falls back to the extractive answer. |
+| Optional LLM | **Sarvam AI** chat completions (`sarvam-105b`, `LLM_PROVIDER=sarvam`) or Anthropic (`claude-opus-5-5`, `LLM_PROVIDER=anthropic`). Off when `LLM_PROVIDER=extractive`. When enabled, the LLM only rewords the answer from the already-selected, cited evidence: citations are validated, and any error, truncation or ungrounded output falls back to the extractive answer. Summaries and single-field answers are never reworded, so their reconciliation and review warnings are always shown. |
 | Development assistance | This project was built with the help of Claude Code (Anthropic), an AI coding assistant. |
 
 OCR, embedding and reranking always run inside the container. The only external call is the optional LLM wording step: when `LLM_PROVIDER=sarvam`, the question and the cited evidence excerpts (not whole documents) are sent to Sarvam AI.

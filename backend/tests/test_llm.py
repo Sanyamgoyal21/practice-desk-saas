@@ -73,3 +73,13 @@ def test_writer_tag_changes_cache_key(sarvam, monkeypatch):
     assert llm.writer_tag() == "llm:sarvam:sarvam-105b"
     monkeypatch.setattr(get_settings(), "llm_provider", "extractive")
     assert llm.writer_tag() == "extractive"
+
+
+@pytest.mark.parametrize("path", ["summary", "fields"])
+def test_structured_answers_are_not_reworded(sarvam, path):
+    """Field-by-field answers keep their exact wording, so reconciliation and review warnings cannot be dropped."""
+    respond, calls = sarvam
+    respond(content="Total is 3,250.00 [1].")
+    ans = Answer("- Total: **3,250.00** [1]\n- Reconciliation: difference 10.00", "answered",
+                 [Evidence("d1", "invoice.png", 1, [0, 0, 1, 1], "TOTAL 3,250.00")], {"path": path})
+    assert llm.rewrite_with_llm("Summarise the invoice", ans) is ans and not calls

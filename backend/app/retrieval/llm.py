@@ -135,10 +135,17 @@ def _anthropic(question: str, ans: Answer) -> Answer:
     return _accept(text, ans, f"llm:anthropic:{resp.model}")
 
 
+# Answers built line by line from extracted fields (summaries, single fields) are already readable, and they carry
+# reconciliation and review warnings that a rewording can drop. They are returned exactly as extracted.
+STRUCTURED_PATHS = frozenset({"summary", "fields"})
+
+
 def rewrite_with_llm(question: str, ans: Answer) -> Answer:
     """Re-word a grounded extractive answer. Never adds evidence; any failure keeps the extractive answer."""
     provider = get_settings().llm_provider
     if not ans.evidence:
+        return ans
+    if ans.meta.get("path") in STRUCTURED_PATHS:
         return ans
     if provider == "sarvam":
         return _sarvam(question, ans)

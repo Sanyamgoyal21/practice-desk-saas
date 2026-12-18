@@ -2,58 +2,61 @@
 platform win32 -- Python 3.12.1, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
 rootdir: <repo>\backend
 plugins: anyio-4.16.0, huggingface_hub-2.8.0
-collecting ... collected 40 items
+collecting ... collected 43 items
 
 tests/test_chat.py::test_04_long_agreement_clause_retrieval PASSED       [  2%]
-tests/test_chat.py::test_04b_notice_does_not_amend_agreement PASSED      [  5%]
-tests/test_chat.py::test_04c_search_returns_clause_level_hits PASSED     [  7%]
-tests/test_chat.py::test_05_no_answer PASSED                             [ 10%]
-tests/test_chat.py::test_11_workspace_specific_answers PASSED            [ 12%]
-tests/test_chat.py::test_11b_conversation_is_fresh_per_client PASSED     [ 15%]
-tests/test_chat.py::test_12_background_processing PASSED                 [ 17%]
-tests/test_chat.py::test_13_repeat_query_cache_and_invalidation PASSED   [ 20%]
-tests/test_chat.py::test_13b_search_cache_scoped_and_bounded PASSED      [ 22%]
-tests/test_chat.py::test_citation_endpoint_rechecks_access PASSED        [ 25%]
+tests/test_chat.py::test_04b_notice_does_not_amend_agreement PASSED      [  4%]
+tests/test_chat.py::test_04c_search_returns_clause_level_hits PASSED     [  6%]
+tests/test_chat.py::test_05_no_answer PASSED                             [  9%]
+tests/test_chat.py::test_11_workspace_specific_answers PASSED            [ 11%]
+tests/test_chat.py::test_11b_conversation_is_fresh_per_client PASSED     [ 13%]
+tests/test_chat.py::test_12_background_processing PASSED                 [ 16%]
+tests/test_chat.py::test_13_repeat_query_cache_and_invalidation PASSED   [ 18%]
+tests/test_chat.py::test_13b_search_cache_scoped_and_bounded PASSED      [ 20%]
+tests/test_chat.py::test_citation_endpoint_rechecks_access PASSED        [ 23%]
+tests/test_chat.py::test_14_summary_and_most_recent_invoice PASSED       [ 25%]
 tests/test_llm.py::test_sarvam_rewrites_with_valid_citations PASSED      [ 27%]
 tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs0] PASSED [ 30%]
 tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs1] PASSED [ 32%]
-tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs2] PASSED [ 35%]
+tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs2] PASSED [ 34%]
 tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs3] PASSED [ 37%]
-tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs4] PASSED [ 40%]
-tests/test_llm.py::test_sarvam_think_tags_stripped_and_not_found_respected PASSED [ 42%]
-tests/test_llm.py::test_missing_key_or_no_evidence_skips_the_call PASSED [ 45%]
-tests/test_llm.py::test_writer_tag_changes_cache_key PASSED              [ 47%]
-tests/test_processing.py::test_01_selectable_text_invoice PASSED         [ 50%]
-tests/test_processing.py::test_01b_multi_page_native_invoice_reconciles PASSED [ 52%]
-tests/test_processing.py::test_02_scanned_invoice PASSED                 [ 55%]
-tests/test_processing.py::test_03_handwritten_timber_invoice PASSED      [ 57%]
-tests/test_processing.py::test_06_duplicate_upload PASSED                [ 60%]
-tests/test_processing.py::test_07_corrupted_pdf PASSED                   [ 62%]
-tests/test_processing.py::test_08_transient_failure_auto_retry_no_duplicates PASSED [ 65%]
-tests/test_processing.py::test_08b_failed_indexing_then_manual_retry PASSED [ 67%]
-tests/test_processing.py::test_08c_permanent_extraction_failure_is_reported PASSED [ 70%]
-tests/test_processing.py::test_08d_fault_simulation_requires_admin PASSED [ 72%]
-tests/test_processing.py::test_upload_validation PASSED                  [ 75%]
-tests/test_processing.py::test_legacy_png_page_render_is_converted_to_webp PASSED [ 77%]
-tests/test_queue.py::test_status_transitions_and_fairness PASSED         [ 80%]
-tests/test_queue.py::test_crashed_worker_lease_is_recovered PASSED       [ 82%]
-tests/test_tenancy.py::test_09_cross_firm_isolation PASSED               [ 85%]
-tests/test_tenancy.py::test_09b_signup_never_joins_existing_firm PASSED  [ 87%]
+tests/test_llm.py::test_sarvam_ungrounded_or_failed_output_keeps_extractive[kwargs4] PASSED [ 39%]
+tests/test_llm.py::test_sarvam_think_tags_stripped_and_not_found_respected PASSED [ 41%]
+tests/test_llm.py::test_missing_key_or_no_evidence_skips_the_call PASSED [ 44%]
+tests/test_llm.py::test_writer_tag_changes_cache_key PASSED              [ 46%]
+tests/test_llm.py::test_structured_answers_are_not_reworded[summary] PASSED [ 48%]
+tests/test_llm.py::test_structured_answers_are_not_reworded[fields] PASSED [ 51%]
+tests/test_processing.py::test_01_selectable_text_invoice PASSED         [ 53%]
+tests/test_processing.py::test_01b_multi_page_native_invoice_reconciles PASSED [ 55%]
+tests/test_processing.py::test_02_scanned_invoice PASSED                 [ 58%]
+tests/test_processing.py::test_03_handwritten_timber_invoice PASSED      [ 60%]
+tests/test_processing.py::test_06_duplicate_upload PASSED                [ 62%]
+tests/test_processing.py::test_07_corrupted_pdf PASSED                   [ 65%]
+tests/test_processing.py::test_08_transient_failure_auto_retry_no_duplicates PASSED [ 67%]
+tests/test_processing.py::test_08b_failed_indexing_then_manual_retry PASSED [ 69%]
+tests/test_processing.py::test_08c_permanent_extraction_failure_is_reported PASSED [ 72%]
+tests/test_processing.py::test_08d_fault_simulation_requires_admin PASSED [ 74%]
+tests/test_processing.py::test_upload_validation PASSED                  [ 76%]
+tests/test_processing.py::test_legacy_png_page_render_is_converted_to_webp PASSED [ 79%]
+tests/test_queue.py::test_status_transitions_and_fairness PASSED         [ 81%]
+tests/test_queue.py::test_crashed_worker_lease_is_recovered PASSED       [ 83%]
+tests/test_tenancy.py::test_09_cross_firm_isolation PASSED               [ 86%]
+tests/test_tenancy.py::test_09b_signup_never_joins_existing_firm PASSED  [ 88%]
 tests/test_tenancy.py::test_09c_invitation_bound_to_email PASSED         [ 90%]
-tests/test_tenancy.py::test_09d_forged_or_foreign_tokens_rejected PASSED [ 92%]
+tests/test_tenancy.py::test_09d_forged_or_foreign_tokens_rejected PASSED [ 93%]
 tests/test_tenancy.py::test_10_client_level_access PASSED                [ 95%]
 tests/test_tenancy.py::test_10b_conversations_are_private_and_client_scoped PASSED [ 97%]
 tests/test_tenancy.py::test_10c_firm_wide_lists_stay_in_scope PASSED     [100%]
 
 ============================ slowest 10 durations =============================
-86.36s setup    tests/test_chat.py::test_04_long_agreement_clause_retrieval
-9.09s call     tests/test_chat.py::test_05_no_answer
-6.62s call     tests/test_queue.py::test_status_transitions_and_fairness
-4.49s call     tests/test_chat.py::test_13_repeat_query_cache_and_invalidation
-4.03s call     tests/test_chat.py::test_11b_conversation_is_fresh_per_client
-3.52s call     tests/test_chat.py::test_12_background_processing
-3.33s call     tests/test_processing.py::test_08b_failed_indexing_then_manual_retry
-3.10s call     tests/test_chat.py::test_04_long_agreement_clause_retrieval
-2.38s call     tests/test_processing.py::test_08_transient_failure_auto_retry_no_duplicates
-1.79s call     tests/test_chat.py::test_13b_search_cache_scoped_and_bounded
-======================= 40 passed in 135.69s (0:02:15) ========================
+118.22s setup    tests/test_chat.py::test_04_long_agreement_clause_retrieval
+9.08s call     tests/test_queue.py::test_status_transitions_and_fairness
+8.77s call     tests/test_chat.py::test_05_no_answer
+5.44s call     tests/test_chat.py::test_13_repeat_query_cache_and_invalidation
+4.42s call     tests/test_processing.py::test_08b_failed_indexing_then_manual_retry
+4.30s call     tests/test_chat.py::test_11b_conversation_is_fresh_per_client
+3.67s call     tests/test_chat.py::test_12_background_processing
+2.92s call     tests/test_chat.py::test_04_long_agreement_clause_retrieval
+2.87s call     tests/test_chat.py::test_13b_search_cache_scoped_and_bounded
+2.23s call     tests/test_chat.py::test_14_summary_and_most_recent_invoice
+======================= 43 passed in 176.56s (0:02:56) ========================

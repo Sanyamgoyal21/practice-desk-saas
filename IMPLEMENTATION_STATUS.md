@@ -15,6 +15,7 @@ _Last updated: 2026-12-18_
 | Hybrid retrieval, rerank, clause-level citations | Done | test_04, 04b, 04c |
 | No-answer gate, conflicts, precedence and amendment handling | Done | test_05, test_04 |
 | Role-aware answers (seller / manufacturer / GST registrant) | Done | test_11 |
+| Invoice summaries and "most recent / oldest invoice" selection | Done. Picked by printed invoice date, with upload time breaking ties. Every fact is an extracted field with its citation, and reconciliation and review warnings are included. Answers built from extracted fields are never sent to the LLM for rewording, so warnings cannot be dropped. | test_14, `test_structured_answers_are_not_reworded`; checked live |
 | Repeat-query cache (scoped, TTL, bounded, invalidated) | Done | test_13, 13b |
 | Optional LLM answer wording: **Sarvam AI** (`sarvam-105b`) or Claude; citation-validated, falls back to extractive | Implemented. Offline tests with mocked HTTP (`tests/test_llm.py`). Live check on 2026-12-18 against `sarvam-105b`: cited answers in 1–8 s, citations valid, the no-answer case stays extractive, and a repeat question was served from cache in 0.1 s. | `retrieval/llm.py` |
 | Firm-wide endpoints for the dashboard: stats with week-over-week trends, documents across workspaces (status / search / client filter), activity with actor and client names | Done. Every result is limited to the clients the user may access; a `client_id` outside that scope returns an empty list. Counts use 2 aggregate queries and jobs are loaded in one batch (no N+1). | test_10c, `api/firms.py` |
@@ -68,7 +69,7 @@ _Last updated: 2026-12-18_
 
 ## Test results
 
-- Backend: **40 passed, 0 failed** (pytest; transcript in [EVALUATION/pytest_output.txt](EVALUATION/pytest_output.txt)).
+- Backend: **43 passed, 0 failed** (pytest; transcript in [EVALUATION/pytest_output.txt](EVALUATION/pytest_output.txt)).
 - Frontend: **2 passed** (Vitest).
 
 ## Known limitations (honest list)

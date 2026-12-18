@@ -6,7 +6,12 @@ _Run date: 2026-12-18 (test suites re-run the same day after the final changes).
 
 Every result below comes from an actual run. Nothing in this report was typed in by hand.
 
-1. **Automated backend suite** (`backend/tests`, pytest). The tests drive the **real API** (FastAPI TestClient) and the **real worker pipeline** (`drain()`), using the supplied fixtures plus documents created inside the tests. The fixtures are uploaded through the normal upload endpoint. No extraction output or answer is pre-computed. Full transcript: [pytest_output.txt](pytest_output.txt). **Result: 40 passed, 0 failed (135.7 s).** The 11 tests added after the first evaluation cover the Sarvam LLM wording step (grounded rewrite, fallback on ungrounded or failed output), the firm-wide dashboard lists staying inside each user's client scope (`test_10c`), and older PNG page renders being converted to WebP.
+1. **Automated backend suite** (`backend/tests`, pytest). The tests drive the **real API** (FastAPI TestClient) and the **real worker pipeline** (`drain()`), using the supplied fixtures plus documents created inside the tests. The fixtures are uploaded through the normal upload endpoint. No extraction output or answer is pre-computed. Full transcript: [pytest_output.txt](pytest_output.txt). **Result: 43 passed, 0 failed (176.6 s).** The 14 tests added after the first evaluation cover:
+   - the Sarvam LLM wording step: grounded rewrite, and fallback on ungrounded or failed output;
+   - summary and single-field answers never being reworded;
+   - the firm-wide dashboard lists staying inside each user's client scope (`test_10c`);
+   - older PNG page renders being converted to WebP;
+   - invoice summaries and "most recent / oldest invoice" questions (`test_14`).
 2. **Frontend unit tests** (Vitest). They cover the answer renderer, including injection safety. Transcript: [vitest_output.txt](vitest_output.txt). **Result: 2 passed.**
 3. **End-to-end smoke run.** All 15 fixtures were uploaded into four client workspaces through the API and processed by the worker. The production frontend build was then served by the API and checked over HTTP. The results are in §3.
 4. **Live deployment checks** on https://63-32-255-114.sslip.io after the final changes: HTTP timings measured with curl and every page opened in a headless browser. The results are in §4.
@@ -43,7 +48,8 @@ Local paths in the transcripts are redacted to `<repo>` / `<venv>`.
 | `test_citation_endpoint_rechecks_access` | The timber total answer reports 273,877.48 and the 75.00 mismatch. Its citation opens for the owner (200) and returns 404 to another firm | PASS |
 | `test_10c_firm_wide_lists_stay_in_scope` | The dashboard's firm-wide endpoints (stats, documents across workspaces, activity) return everything to the owner but only assigned workspaces to an accountant. Filtering by a `client_id` the accountant is not assigned to, or (for the owner) another firm's client, returns an empty list. Stats and activity follow the same scope | PASS |
 | `test_legacy_png_page_render_is_converted_to_webp` | A page rendered before the WebP change (stored as PNG) still loads, is served as `image/webp`, and is converted once on disk. New renders are WebP (`test_02` checks the content type) | PASS |
-| `test_llm.py` (9 cases) | Sarvam wording step with mocked HTTP: a rewrite with valid citations is used; output citing evidence that was not supplied, uncited, rate-limited (429), truncated or empty falls back to the extractive answer (5 cases); `<think>` tags are stripped and "Not found" is respected; no call is made without a key or evidence; the cache key includes the writer | PASS |
+| `test_14_summary_and_most_recent_invoice` | "Summarise the most recent invoice" picks the invoice with the latest printed date (upload time breaks ties) and lists its extracted, cited facts. The expected document is computed from the extraction API, not hardcoded. "Total of the latest invoice" uses the same selector. In a workspace with no invoices, a summary request goes to clause search instead | PASS |
+| `test_llm.py` (11 cases) | Sarvam wording step with mocked HTTP: a rewrite with valid citations is used; output citing evidence that was not supplied, uncited, rate-limited (429), truncated or empty falls back to the extractive answer (5 cases); `<think>` tags are stripped and "Not found" is respected; no call is made without a key or evidence; the cache key includes the writer; summary and single-field answers are never sent for rewording (2 cases) | PASS |
 | Frontend `AnswerText` | Bold values and clickable `[n]` citation chips. HTML and `<script>` in answer text are rendered as text, never as markup | PASS (2) |
 
 ## 2. Long-agreement behaviour (§10 of the brief)

@@ -40,5 +40,5 @@ hybrid retrieval → evidence-backed chat with navigable citations.
 11. Hosted database and LLM: Supabase Postgres, Sarvam AI wording step with offline tests and a live check ✔
 12. Public release: GitHub repo (https://github.com/Sanyamgoyal21/practice-desk-saas) and live demo at https://63-32-255-114.sslip.io (AWS EC2, eu-west-1) ✔
 13. Product UI: landing page, dashboard redesign, firm-wide pages, notifications, iPhone-style appearance settings, restyle of every remaining page ✔
-14. Polish: idempotent demo seed (no duplicate audit events on restart), WebP page images, firm-wide scope test (`test_10c`) ✔
-15. Final docs: README, implementation status, evaluation (40 backend + 2 frontend tests passing), HLD, LLD and sequence diagram updated ✔
+14. Polish: invoice summaries and "most recent invoice" questions; idempotent demo seed (no duplicate audit events on restart), WebP page images, firm-wide scope test (`test_10c`) ✔
+15. Final docs: README, implementation status, evaluation (43 backend + 2 frontend tests passing), HLD, LLD and sequence diagram updated ✔

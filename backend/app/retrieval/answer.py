@@ -33,7 +33,7 @@ from ..models import DocStatus, Document, DocumentChunk, DocumentParty, Extracte
 from .search import STOP, Hit, get_reranker, load_workspace_index, search, stem, tokenize
 
 NOT_FOUND = "Not found in the indexed documents."
-ANSWER_VERSION = "a12"  # part of the cache key: bump whenever answer logic changes
+ANSWER_VERSION = "a13"  # part of the cache key: bump whenever answer logic changes
 
 # Cross-encoder (ms-marco MiniLM) logit thresholds, calibrated on the evaluation questions
 # (see EVALUATION/evaluation_report.md). Lexical fallback scores live on a different scale.
