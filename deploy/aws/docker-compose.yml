@@ -1,0 +1,45 @@
+# Production stack for one EC2 host. Database = Supabase (DATABASE_URL / DIRECT_URL in /opt/practice-desk/.env).
+# Uploaded files live on the separate EBS volume mounted at /data (resizable without downtime).
+services:
+  api:
+    build: ../..
+    restart: unless-stopped
+    env_file: /opt/practice-desk/.env
+    environment:
+      ENVIRONMENT: production
+      DATA_DIR: /data
+      COOKIE_SECURE: "true"
+      CORS_ORIGINS: https://${SITE_ADDRESS}
+      RUN_WORKER_IN_API: "false"
+    volumes: [/data:/data]
+    expose: ["8000"]
+
+  worker:
+    build: ../..
+    restart: unless-stopped
+    env_file: /opt/practice-desk/.env
+    environment:
+      ENVIRONMENT: production
+      DATA_DIR: /data
+      SEED_DEMO: "false"          # only the api container seeds
+    command: ["python", "-m", "app.worker"]
+    volumes: [/data:/data]
+    healthcheck: { disable: true }
+    depends_on:
+      api: { condition: service_healthy }   # api runs the migration first
+
+  caddy:                          # HTTPS (Let's Encrypt) + reverse proxy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+
+volumes:
+  caddy_data:
+  caddy_config:

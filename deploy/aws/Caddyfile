@@ -1,0 +1,7 @@
+{$SITE_ADDRESS} {
+	encode gzip
+	request_body {
+		max_size 450MB
+	}
+	reverse_proxy api:8000
+}
