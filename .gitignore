@@ -1,0 +1,16 @@
+# secrets & local config
+.env
+*.env.local
+# runtime data (uploads, page renders, sqlite)
+data/
+backend/data/
+*.db
+# build / deps
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.vscode/
