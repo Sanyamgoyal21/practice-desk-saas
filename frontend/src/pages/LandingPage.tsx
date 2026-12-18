@@ -1,9 +1,12 @@
 import {
-  ArrowRight, BookOpen, Building2, FileSearch, Fingerprint, Layers, MessageSquareQuote, PenLine, RefreshCcw, ScanLine, ShieldCheck, Sparkles, TriangleAlert, Upload,
+  Activity, ArrowRight, BarChart3, Bell, BookOpen, Building2, CheckCircle2, FileSearch, Fingerprint, Layers, Loader2, MessageSquareQuote, Palette, PenLine,
+  RefreshCcw, ScanLine, ShieldCheck, Sparkles, TriangleAlert, Upload, XCircle,
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Logo } from "../components/Layout";
 import { useAuth } from "../lib/auth";
+import { ACCENTS } from "../lib/theme";
 
 /* ------------------------------------------------------------------ sample tape (fictional demo data) */
 
@@ -227,6 +230,100 @@ function TapeHero() {
   );
 }
 
+/* ------------------------------------------------------------------ the desk (illustrative dashboard preview) */
+
+const PREVIEW_STATS = [
+  { label: "Client workspaces", value: "4", delta: "+1 this week", cls: "bg-emerald-50 text-emerald-700" },
+  { label: "Ready documents", value: "14", delta: "+6 this week", cls: "bg-teal-50 text-teal-700" },
+  { label: "In progress", value: "2", delta: "queued safely", cls: "bg-amber-50 text-amber-700" },
+  { label: "Failed", value: "1", delta: "reason shown", cls: "bg-rose-50 text-rose-700" },
+];
+const PREVIEW_ROWS: [string, string, "ready" | "processing" | "failed"][] = [
+  ["timber_handwritten_scan.pdf", "Juniper Transit", "ready"],
+  ["vendor_agreement_24_pages.pdf", "Cedar Fulfilment", "ready"],
+  ["steel_distributor_invoice.pdf", "Meridian Venue Works", "processing"],
+  ["corrupted_invoice.pdf", "Intake Lab", "failed"],
+];
+
+function PreviewPill({ s }: { s: "ready" | "processing" | "failed" }) {
+  if (s === "ready") return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3" />READY</span>;
+  if (s === "failed") return <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"><XCircle className="h-3 w-3" />FAILED</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700"><Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />PROCESSING</span>;
+}
+
+function DashboardPreview() {
+  return (
+    <div aria-hidden className="rounded-3xl border border-line bg-white p-4 shadow-[0_30px_60px_-30px_rgba(28,35,33,0.35)] sm:p-5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-sm font-semibold"><Logo /> Dashboard</div>
+        <div className="flex items-center gap-2 text-muted"><Bell className="h-4 w-4" /><span className="grid h-7 w-7 place-items-center rounded-full bg-brand text-xs font-semibold text-white">A</span></div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {PREVIEW_STATS.map((c) => (
+          <div key={c.label} className={"rounded-2xl p-3 " + c.cls}>
+            <div className="text-[10px] font-medium opacity-80">{c.label}</div>
+            <div className="mt-1 text-xl font-bold">{c.value}</div>
+            <div className="text-[10px] opacity-80">{c.delta}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 rounded-2xl border border-line">
+        <div className="border-b border-line px-3 py-2 text-xs font-semibold">Recent uploads</div>
+        {PREVIEW_ROWS.map(([f, c, st]) => (
+          <div key={f} className="flex items-center gap-3 border-b border-line/60 px-3 py-2 last:border-0">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-medium">{f}</div>
+              <div className="truncate text-[10px] text-muted">{c}</div>
+            </div>
+            <PreviewPill s={st} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center justify-between rounded-2xl bg-paper px-3 py-2.5">
+        <span className="text-xs font-medium">Accent</span>
+        <span className="flex gap-1.5">
+          {ACCENTS.map((a) => <span key={a.id} className="h-4 w-4 rounded-full ring-1 ring-black/5" style={{ background: a.light }} />)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function DeskSection() {
+  const items: [ReactNode, string, string][] = [
+    [<BarChart3 key="a" className="h-5 w-5" />, "Dashboard", "Workspaces, ready, in-progress and failed documents with week-over-week change, recent uploads and a status chart."],
+    [<Loader2 key="b" className="h-5 w-5" />, "Processing Jobs", "Every queued, running and failed job across the firm, with the failed stage and a safe retry."],
+    [<FileSearch key="c" className="h-5 w-5" />, "Documents & AI Assistant", "Search documents across workspaces, or pick a client and ask — answers stay inside that client."],
+    [<Activity key="d" className="h-5 w-5" />, "Reports & Activity", "Uploads over 14 days, by type and by workspace, a CSV export, and a timeline of who did what."],
+    [<Palette key="e" className="h-5 w-5" />, "Make it yours", "Light, dark or automatic, eight accent colours and adjustable text size, in an iPhone-style settings page."],
+  ];
+  return (
+    <section id="desk" className="mx-auto max-w-7xl px-6 py-24">
+      <div className="grid items-center gap-12 lg:grid-cols-2">
+        <div>
+          <div className="font-mono text-xs uppercase tracking-[0.2em] text-brand">The desk</div>
+          <h2 className="font-display mt-3 text-3xl tracking-tight md:text-4xl">One view of the whole firm — only what you're allowed to see.</h2>
+          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
+            Partners see every workspace. Accountants see the clients they're assigned to. The server decides, for every list and every number.
+          </p>
+          <ul className="mt-8 space-y-5">
+            {items.map(([icon, t, d]) => (
+              <li key={t} className="flex gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">{icon}</span>
+                <div>
+                  <div className="font-semibold">{t}</div>
+                  <div className="mt-0.5 text-sm leading-relaxed text-muted">{d}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <DashboardPreview />
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------------------------------------------ rest of the page */
 
 function CTA({ invert }: { invert?: boolean }) {
@@ -279,11 +376,12 @@ export function LandingPage() {
       <header className="fixed inset-x-0 top-0 z-30 border-b border-line/60 bg-paper/75 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-6">
           <Link to="/welcome" className="flex items-center gap-2 font-semibold">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-brand text-sm text-white">P</span> Practice Desk
+            <Logo /> Practice Desk
           </Link>
           <nav className="hidden gap-5 text-sm text-muted md:flex">
             <a href="#how" className="hover:text-ink">How it works</a>
             <a href="#features" className="hover:text-ink">Features</a>
+            <a href="#desk" className="hover:text-ink">The desk</a>
             <a href="#security" className="hover:text-ink">Security</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -341,7 +439,10 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section id="security" className="mx-auto max-w-7xl px-6 py-24">
+      <DeskSection />
+
+      <section id="security" className="border-t border-line bg-white/60">
+        <div className="mx-auto max-w-7xl px-6 py-24">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
             <div className="font-mono text-xs uppercase tracking-[0.2em] text-brand">Isolation by design</div>
@@ -366,9 +467,10 @@ export function LandingPage() {
             ))}
           </div>
         </div>
+        </div>
       </section>
 
-      <section className="px-6 pb-24">
+      <section className="px-6 py-24">
         <div className="landing-cta mx-auto max-w-7xl overflow-hidden rounded-3xl px-8 py-14 text-white md:px-14">
           <h2 className="font-display max-w-2xl text-3xl tracking-tight md:text-4xl">Bring the paper. Keep the proof.</h2>
           <p className="mt-3 max-w-xl text-white/75">Set up a firm, add a client, upload last month's invoices and ask your first question in minutes.</p>
@@ -381,7 +483,7 @@ export function LandingPage() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-xs text-muted">
           <span>© {new Date().getFullYear()} Practice Desk</span>
-          <span>Sample invoice on this page is fictional demo data.</span>
+          <span>The sample invoice and dashboard preview on this page are fictional demo data.</span>
         </div>
       </footer>
     </div>
